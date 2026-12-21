@@ -1,0 +1,15 @@
+title: Transfer tool launched by web server
+id: 36f56f31-f31d-4b21-9f30-8b6dd036fe21
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: [/curl, /wget]
+        ParentName: [nginx, apache2, httpd, php-fpm]
+    condition: selection
+tags:
+    - attack.command_and_control
+    - attack.t1105
+level: high

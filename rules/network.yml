@@ -1,0 +1,15 @@
+title: Network discovery from a shell
+id: 36f56f32-f31d-4b21-9f30-8b6dd036fe22
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: [/ifconfig, /route]
+        ParentName: [sh, bash, dash, zsh]
+    condition: selection
+tags:
+    - attack.discovery
+    - attack.t1016
+level: medium

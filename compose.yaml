@@ -1,0 +1,44 @@
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - broker:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+  api:
+    build: .
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ledger:/data
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      ANALYST_KEY: ${ANALYST_KEY:?Set an analyst key}
+      AGENT_KEYS: ${AGENT_KEYS:?Set the endpoint key map}
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+      ISOLATION: ${ISOLATION:-simulate}
+      DEFENDER_IDS: ${DEFENDER_IDS:-}
+      DEFENDER_TOKEN: ${DEFENDER_TOKEN:-}
+    restart: unless-stopped
+volumes:
+  broker:
+  ledger:

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigil • Endpoint security</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px "Segoe UI",Arial,sans-serif;color:#17283b;background:#f4f7fa;--muted:#617388;--edge:#dfe6ec;--accent:#067f76;--ink:#10273a}
+body,h1,h2,p{margin:0}
+button,input,select{font:inherit;color:inherit;border:1px solid #d7e0e7;background:white;border-radius:7px;padding:9px 13px}
+button,select{cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #68daca}
+header{background:var(--ink);color:white}
+.wrap{width:min(1400px,93%);margin:auto}
+.flex,nav,.brand,.tools,.pill,.legend div,.metric .name{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+header .wrap{min-height:68px}
+.brand{font-size:22px;letter-spacing:-.7px;font-weight:700;margin-right:36px}
+.brand svg{width:32px;height:36px}
+nav{gap:20px}
+nav button,header button{border:0;background:none;color:#bccad7;font-weight:500;padding:24px 6px 21px;border-bottom:3px solid transparent;border-radius:0}
+nav button.active{color:white;border-color:#4de3c8}
+header button:hover{color:white;border-color:#88e8d5}
+.pill{gap:7px;font-size:12px;font-weight:600}
+#mode{color:#aabfce;border-right:1px solid #415366;padding-right:18px;margin-right:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor}
+#online{color:#74e4cd}
+#online.bad{color:#ff947f}
+main{padding:30px 0 50px}
+h1{font-size:27px;letter-spacing:-.85px;font-weight:640}
+h2{font-size:16px;letter-spacing:-.25px;font-weight:620}
+.sub,small{color:var(--muted);font-size:12px}
+#headline{margin-bottom:23px}
+#headline p{margin-top:6px;font-size:13px}
+.panel{background:white;border:1px solid var(--edge);border-radius:12px;box-shadow:0 2px 3px #1233aa03;overflow:hidden}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.metric{padding:19px 22px;position:relative}
+.metric .name{color:#53677a;font-size:13px;font-weight:500}
+.metric strong{display:block;margin-top:8px;letter-spacing:-1px;font-size:29px;font-weight:620;font-variant-numeric:tabular-nums}
+.metric svg{width:36px;height:36px;position:absolute;top:23px;right:20px;background:var(--tint);color:var(--tone);padding:8px;border-radius:10px}
+.charts{display:grid;grid-template-columns:1.9fr 1fr;gap:16px;margin:16px 0}
+.chart{min-width:0;padding:19px 22px 12px}
+#trend{width:100%;height:188px;display:block;margin-top:8px}
+.legend{width:45%;min-width:115px}
+.legend div{padding:7px 0;font-size:13px}
+.legend b{margin-left:auto;font-size:14px;font-weight:600}
+.ring{border-radius:50%;width:min(44%,152px);aspect-ratio:1;display:grid;place-items:center}
+.ring div{width:78%;aspect-ratio:1;border-radius:50%;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font-size:26px}
+#distribution{min-height:189px;justify-content:space-around;gap:14px}
+.toolbar{padding:17px 22px;flex-wrap:wrap}
+.tools{flex-wrap:wrap;font-size:13px}
+#search{width:220px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:13px}
+th,td{padding:14px 21px;border-top:1px solid #e6ebf0}
+th{color:var(--muted);font-size:12px;background:#f8fafc;font-weight:600;padding-block:11px}
+td strong{font-weight:550}
+tr[data-id]{cursor:pointer}
+tr[data-id]:hover{background:#f3fbfa}
+.badge{font-size:12px;font-weight:600;border-radius:5px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;text-transform:capitalize}
+.badge .dot{width:6px;height:6px}
+.code{font:12px Consolas,monospace;color:#445771}
+.status{color:var(--accent);font-size:12px;font-weight:550}
+.arrow{font-size:18px;color:#7c8b9d}
+.primary{background:var(--accent);color:white;border:none;font-weight:600}
+dialog{width:min(470px,96%);border:none;border-radius:16px;color:inherit;padding:27px;box-shadow:0 20px 120px #05192842}
+dialog::backdrop{background:#0c21395c}
+dialog h2{font-size:21px;margin:12px 0}
+dialog p{margin:8px 0 16px;line-height:1.6;color:var(--muted)}
+dialog form{display:grid;gap:14px}
+dl{margin:20px 0;display:grid;grid-template-columns:115px 1fr;gap:14px;line-height:1.4;font-size:13px}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere}
+a{color:var(--accent)}
+#message{color:#bb4035;margin-bottom:12px}
+[hidden],#message:empty{display:none!important}
+.empty{text-align:center;color:var(--muted);padding:46px}
+@media(max-width:940px){
+.charts{grid-template-columns:1.4fr 1fr}
+.metric svg{display:none}
+nav{gap:10px}.brand{margin-right:5px}
+}
+@media(max-width:760px){
+header .wrap{flex-wrap:wrap;padding-top:14px;gap:2px}
+nav{order:3;width:100%;justify-content:space-between}
+nav button{padding:15px 3px 12px;font-size:13px}
+.charts{grid-template-columns:1fr}
+#metrics{grid-template-columns:1fr 1fr;gap:10px}
+.metric{padding:14px}.metric strong{font-size:25px}
+#search{width:100%}
+#headline{align-items:start;gap:12px;flex-wrap:wrap}
+.toolbar,.chart{padding:15px}
+#mode{padding-right:10px;margin:0}
+h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap flex">
+<div class="brand"><svg viewBox="0 0 36 40" fill="none" stroke="#5be3ca" stroke-width="3" stroke-linejoin="round"><path d="M18 3 33 9v9q0 11-15 19Q3 29 3 18V9Z"/><path d="M9 15l9 11 10-14" stroke="white"/></svg>Vigil</div>
+<nav><button class="active">Overview</button><button>Endpoints</button><button>Events</button><button>Rules</button></nav>
+<div class="flex" style="margin-left:auto"><span id="mode" class="pill"></span><span class="pill" id="online"><i class="dot"></i>Connecting</span><button id="logout" hidden>Sign out</button></div>
+</div>
+</header>
+<main class="wrap" hidden>
+<div class="flex between" id="headline"><div><h1></h1><p class="sub" id="subtitle"></p></div><span id="refresh" class="sub"></span></div>
+<div id="message" role="alert"></div>
+<section id="overview">
+<div id="metrics"></div>
+<div class="charts">
+<div class="panel chart"><div class="flex between"><h2>Event volume</h2><span class="sub">Events per minute · Last hour</span></div><canvas id="trend" role="img" aria-label="Events received per minute over the last hour"></canvas></div>
+<div class="panel chart"><div class="flex between"><h2>Alert severity</h2><span class="sub">Unresolved</span></div><div id="distribution" class="flex"></div></div>
+</div>
+</section>
+<section class="panel">
+<div class="toolbar flex between"><h2 id="tabletitle"></h2><div class="tools">
+<input type="search" id="search" placeholder="Search alerts or endpoints" aria-label="Search">
+<select id="severity" aria-label="Severity"><option value="">All severities</option></select>
+<select id="status" aria-label="Status"><option value="">All statuses</option><option>Open</option><option>Investigating</option><option>Resolved</option></select>
+</div></div>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+</section>
+</main>
+<dialog id="login"><form><h2>Analyst access</h2><label for="key">Analyst key</label><input id="key" type="password" required autocomplete="off"><span id="error" role="alert"></span><button class="primary">Connect</button></form></dialog>
+<dialog id="details"></dialog>
+<script>
+const $=selector=>document.querySelector(selector)
+const colors={critical:['#d83657','#ffebef'],high:['#e66c26','#fff0e7'],medium:['#ce900b','#fff6d9'],low:['#4282d9','#eaf3ff'],informational:['#77899c','#eef2f6']}
+const esc=value=>String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const stamp=epoch=>new Date(epoch*1000).toLocaleTimeString([], {hour12:false})
+const badge=s=>`<span class="badge" style="color:${colors[s][0]};background:${colors[s][1]}"><i class="dot"></i>${s}</span>`
+const iconPaths=[
+'M2 12h5l3-9 4 18 3-9h5',
+'M3 4h18v13H3z M12 17v4 M7 21h10',
+'M12 3 2 20h20Z M12 9v4 M12 16v1',
+'M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M12 8v5 M12 16v1']
+const standalone=location.protocol==='file:'
+let token=standalone?'':sessionStorage.getItem('vigil')||''
+let page='Overview',data,busy=false
+for(const s in colors) $('#severity').add(new Option(s[0].toUpperCase()+s.slice(1),s))
+function metrics(open){
+ const items=[['Events · 1h',data.series.reduce((a,b)=>a+b,0),'#087e72','#e1f7f2'],
+ ['Endpoints · 1h',data.endpoints.length,'#356dd1','#ebf2ff'],
+ ['Unresolved alerts',open.length,'#bc7410','#fff3dc'],
+ ['Critical alerts',open.filter(a=>a.severity==='critical').length,'#d83657','#ffebef']]
+ $('#metrics').innerHTML=items.map(([name,n,tone,tint],i)=>`<div class="panel metric"><span class="name">${name}</span><strong>${n.toLocaleString()}</strong><svg viewBox="0 0 24 24" style="--tone:${tone};--tint:${tint}" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[i]}"/></svg></div>`).join('')
+ let total=0,stops=[],legend=''
+ for(const s in colors){
+   let n=open.filter(a=>a.severity===s).length
+   if(!n&&s==='informational')continue
+   const end=total+n/(open.length||1)*100
+   stops.push(colors[s][0]+' '+total+'% '+end+'%')
+   total=end
+   legend+=`<div><i class="dot" style="color:${colors[s][0]}"></i>${s[0].toUpperCase()+s.slice(1)}<b>${n}</b></div>`
+ }
+ $('#distribution').innerHTML=`<div class="ring" style="background:${open.length?'conic-gradient('+stops.join(',')+')':'#eef2f6'}"><div><b>${open.length}</b><small>Alerts</small></div></div><div class="legend">${legend}</div>`
+ plot()
+}
+function plot(){
+ if(!data||page!=='Overview')return
+ const el=$('#trend'),ctx=el.getContext('2d'),w=el.clientWidth,h=el.clientHeight,r=devicePixelRatio
+ el.width=w*r;el.height=h*r;ctx.scale(r,r)
+ const peak=Math.ceil(Math.max(1,...data.series)/4)*4
+ const x=i=>38+i*(w-58)/59,y=n=>h-30-(h-46)*n/peak
+ ctx.font='11px Segoe UI, sans-serif';ctx.fillStyle='#687c90';ctx.textAlign='right'
+ for(let i=0;i<5;i++){
+   const v=i*peak/4
+   ctx.fillText(v,30,y(v)+4);ctx.strokeStyle='#e8eef2';ctx.beginPath();ctx.moveTo(38,y(v));ctx.lineTo(w-20,y(v));ctx.stroke()
+ }
+ ctx.textAlign='center'
+ for(const i of (w<420?[0,20,40,59]:[0,10,20,30,40,50,59])){
+   const t=new Date((data.minute-59+i)*60000)
+   ctx.fillText(i===59?'Now':t.toTimeString().slice(0,5),x(i),h-7)
+ }
+ ctx.beginPath();data.series.forEach((n,i)=>ctx.lineTo(x(i),y(n)))
+ ctx.lineJoin='round';ctx.strokeStyle='#0b9389';ctx.lineWidth=2;ctx.stroke()
+ ctx.lineTo(x(59),y(0));ctx.lineTo(x(0),y(0));ctx.closePath()
+ let fill=ctx.createLinearGradient(0,0,0,h);fill.addColorStop(0,'#21bead55');fill.addColorStop(1,'#21bead03');ctx.fillStyle=fill;ctx.fill()
+}
+
+function table(){
+ const query=$('#search').value.trim().toLowerCase(), rows=[]
+ const matches=item=>JSON.stringify(item).toLowerCase().includes(query)
+ const sev=$('#severity').value,status=$('#status').value
+ let headings
+ if(page==='Overview'){
+   headings=['Severity','Detection','Endpoint','ATT&CK','Status','Received','']
+   for(const a of data.alerts){
+     if(!matches(a)||(sev&&a.severity!==sev)||(status&&a.status!==status))continue
+     rows.push(`<tr data-id="${a.id}" tabindex="0"><td>${badge(a.severity)}</td><td><strong>${esc(a.title)}</strong></td><td>${esc(a.event.endpoint)}</td><td class="code">${esc(a.techniques.join(', '))}</td><td class="status">${esc(a.status)}</td><td title="${new Date(a.received*1000).toLocaleString()}">${stamp(a.received)}</td><td class="arrow">›</td></tr>`)
+   }
+ }else if(page==='Rules'){
+   headings=['Severity','Detection','ATT&CK','Rule ID']
+   for(const a of data.rules.filter(matches)){
+     if(sev&&a.severity!==sev)continue
+     rows.push(`<tr><td>${badge(a.severity)}</td><td>${esc(a.title)}</td><td>${esc(a.techniques.join(', '))}</td><td class="code">${esc(a.rule_id)}</td></tr>`)
+   }
+ }else{
+   const hosts=page==='Endpoints'
+   headings=hosts?['Endpoint','Events · 1h','Last event']:['Event time','Endpoint','Image','Parent','PID','UID']
+   for(const e of (hosts?data.endpoints:data.events).filter(matches)){
+     const fields=hosts?[e.endpoint,e.volume,stamp(e.seen)]:[new Date(e.timestamp).toLocaleString(),e.endpoint,e.Image,e.ParentName,e.ProcessId,e.UserId]
+     rows.push('<tr>'+fields.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>')
+   }
+ }
+ $('#tabletitle').textContent=({Overview:'Recent alerts',Endpoints:'Reporting endpoints',Events:'Process activity',Rules:'Sigma rules'})[page]+' ('+rows.length+')'
+ $('thead').innerHTML='<tr>'+headings.map(h=>'<th>'+h+'</th>').join('')+'</tr>'
+ const markup=rows.join('')||'<tr><td class="empty" colspan="7">No matching records</td></tr>'
+ if($('tbody').innerHTML!==markup)$('tbody').innerHTML=markup
+}
+function render(){
+ const overview=page==='Overview'
+ $('main').hidden=false
+ $('h1').textContent=({Overview:'Security overview',Endpoints:'Endpoints',Events:'Event stream',Rules:'Detection rules'})[page]
+ $('#subtitle').textContent=({Overview:'Latest 200 alerts · '+(data.enforcing?'Defender isolation enabled for enrolled hosts':'Isolation simulated'),Endpoints:'Hosts reporting in the last hour',Events:'Latest 100 process executions',Rules:'Linux process creation · ATT&CK mappings'})[page]
+ $('#mode').textContent=standalone?'Offline demo':data.demo?'Demo data':'Kafka'
+ $('#logout').hidden=data.demo
+ $('#overview').hidden=!overview
+ $('#status').hidden=!overview
+ $('#severity').hidden=!overview&&page!=='Rules'
+ $('#search').placeholder=overview?'Search alerts or endpoints':'Search '+page.toLowerCase()
+ if(overview)metrics(data.alerts.filter(a=>a.status!=='Resolved'))
+ table()
+ $('#refresh').textContent='Updated '+stamp(Date.now()/1000)
+ $('#message').textContent=data.healthy?(data.rejected?data.rejected+' rejected Kafka records':''):'Pipeline stopped. Check the backend.'
+}
+function connection(ok){
+ $('#online').classList.toggle('bad',!ok)
+ $('#online').innerHTML='<i class="dot"></i>'+(ok?'Live':'Offline')
+}
+function offlineDemo(){
+ const hosts=['edge-web-01','prod-api-02','data-node-04','dev-linux-07','auth-srv-02','ops-build-03',
+   'core-db-01','gateway-02','worker-08','cache-03','staging-04','files-01']
+ const patterns=[
+   ['bash','nginx','Web server spawned a Unix shell','critical','T1059.004',0],
+   ['curl','apache2','Transfer tool launched by web server','high','T1105',1],
+   ['ifconfig','bash','Network discovery from a shell','medium','T1016',2],
+   ['crontab','sh','Crontab utility executed','low','T1053.003',3],
+   ['unshadow','bash','Unshadow utility executed','high','T1003.008',4]
+ ]
+ const rules=patterns.map(([, ,title,severity,technique,i])=>({
+   title,severity,techniques:[technique],rule_id:'36f56f3'+i+'-f31d-4b21-9f30-8b6dd036fe2'+i
+ }))
+ const state={demo:true,healthy:true,alerts:[],events:[],endpoints:[],rules,series:[],minute:0}
+ const history=[]
+ let sequence=0
+ function append(time,ruleIndex){
+   const id=++sequence
+   const pair=patterns[ruleIndex]||[['python3','systemd'],['git','bash'],['ls','sh'],['node','systemd']][id%4]
+   const event={event_id:'sample-'+id,endpoint:hosts[id%hosts.length],timestamp:new Date(time*1000).toISOString(),
+     Image:'/usr/bin/'+pair[0],ParentName:pair[1],ProcessId:200+id,UserId:ruleIndex>=0&&ruleIndex<2?33:1000}
+   history.push({time,event})
+   if(ruleIndex>=0){
+     const actions=ruleIndex===0?[{kind:'Isolate',state:'Simulated'}]:[]
+     state.alerts.unshift({...rules[ruleIndex],id:String(id),received:time,status:'Open',event,actions})
+     if(state.alerts.length>200)state.alerts.pop()
+   }
+ }
+ const start=Math.floor(Date.now()/1000)
+ for(let i=59;i>=0;i--){
+   const volume=12+Math.floor(Math.random()*32)+(i%14===5?48:0)
+   for(let j=0;j<volume;j++)append(start-i*60,-1)
+   if(i<5||i%3===0)append(start-i*60,i%5)
+ }
+ let tick=0
+ function snapshot(){
+   const now=Math.floor(Date.now()/1000)
+   if(tick++)append(now,tick%15===0?Math.floor(tick/15)%5:-1)
+   state.minute=Math.floor(now/60)
+   const first=state.minute-59
+   while(history.length&&history[0].time<first*60)history.shift()
+   state.series=Array(60).fill(0)
+   const hostsSeen=new Map()
+   for(const {time,event} of history){
+     state.series[Math.floor(time/60)-first]++
+     const endpoint=event.endpoint
+     const volume=(hostsSeen.get(endpoint)?.volume||0)+1
+     hostsSeen.set(endpoint,{endpoint,volume,seen:time})
+   }
+   state.endpoints=[...hostsSeen.values()].sort((a,b)=>b.seen-a.seen)
+   state.events=history.slice(-100).reverse().map(record=>record.event)
+   return state
+ }
+ return snapshot
+}
+const sampleSnapshot=standalone?offlineDemo():null
+async function request(url,options={}){
+ const res=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)})
+ if(res.status===401){token='';sessionStorage.removeItem('vigil');throw Error('Invalid analyst key')}
+ if(!res.ok)throw Error('Server returned '+res.status)
+ return res.json()
+}
+async function update(){
+ if(busy)return
+ if(standalone){
+   data=sampleSnapshot()
+   render()
+   $('#online').innerHTML='<i class="dot"></i>Simulated'
+   return
+ }
+ busy=true
+ try{
+   data=await request('/api/dashboard')
+   if(data.demo){token='';sessionStorage.removeItem('vigil')}
+   else sessionStorage.setItem('vigil',token)
+   $('#login').close()
+   render();connection(data.healthy)
+   if($('#details').open)showActions(data.alerts.find(a=>a.id===$('#details').dataset.id))
+ }catch(e){
+   connection(false)
+   if(!token){$('main').hidden=true;$('#details').close();$('#login').showModal()}
+   $('#error').textContent=e.message==='Invalid analyst key'&&!$('#key').dataset.attempted?'Use the ANALYST_KEY configured on the API server.':e.message
+   $('#message').textContent='Refresh failed. Showing the last available snapshot.'
+ }finally{busy=false}
+}
+function showActions(a){
+ if(!a)return
+ $('#actions').textContent=a.actions.map(j=>j.kind+' · '+j.state+(j.remote?' ('+j.remote+')':'')).join(' / ')||'Dashboard alert'
+ $('#release').hidden=!a.actions.some(j=>j.kind==='Isolate'&&['Succeeded','Unconfirmed'].includes(j.state))
+}
+function details(id){
+ const a=data.alerts.find(a=>a.id===id),d=$('#details')
+ if(!a)return
+ const e=a.event
+ d.dataset.id=id
+ const fields={'Endpoint':e.endpoint,'Image':e.Image,'Parent':e.ParentName,'PID / UID':e.ProcessId+' / '+e.UserId,'Event time':new Date(e.timestamp).toLocaleString(),'Event ID':e.event_id}
+ d.innerHTML=`<div class="flex between">${badge(a.severity)}<button aria-label="Close" id="close">✕</button></div>
+ <h2>${esc(a.title)}</h2><dl>${Object.entries(fields).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}
+ <dt>ATT&CK</dt><dd>${a.techniques.map(t=>'<a target="_blank" rel="noopener" href="https://attack.mitre.org/techniques/'+t.replace('.','/')+'/">'+t+'</a>').join(', ')}</dd>
+ <dt>Response</dt><dd id="actions"></dd></dl><button id="release" hidden>Confirm release in Defender</button><form><label for="change">Triage status</label>
+ <select id="change"><option>Open</option><option>Investigating</option><option>Resolved</option></select>
+ <button class="primary">Save status</button><span id="saveError" role="alert"></span></form>`
+ showActions(a)
+ $('#release').onclick=async()=>{
+   if(!confirm('Have you verified in Defender that the device is released and has no pending isolation? This re-enables future automated isolation.'))return
+   try{
+     await request('/api/alerts/'+id+'/confirm-release',{method:'POST'})
+     d.close();update()
+   }catch(e){$('#saveError').textContent=e.message}
+ }
+ $('#change').value=a.status
+ $('#close').onclick=()=>d.close()
+ $('#details form').onsubmit=async ev=>{
+   ev.preventDefault()
+   try{
+     if(standalone)a.status=$('#change').value
+     else await request('/api/alerts/'+id,{method:'PATCH',body:JSON.stringify({status:$('#change').value})})
+     d.close();update()
+   }catch(e){$('#saveError').textContent=e.message}
+ }
+ d.showModal()
+}
+$('tbody').onclick=e=>{const row=e.target.closest('tr[data-id]');if(row)details(row.dataset.id)}
+$('tbody').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.id)details(e.target.dataset.id)}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
+ $('nav .active').classList.remove('active');b.classList.add('active');page=b.textContent
+ $('#search').value=$('#status').value=$('#severity').value=''
+ render()
+}
+$('#login').oncancel=e=>e.preventDefault()
+$('#login form').onsubmit=e=>{e.preventDefault();token=$('#key').value.trim();$('#key').dataset.attempted='yes';$('#key').value='';update()}
+$('#logout').onclick=()=>{sessionStorage.removeItem('vigil');location.reload()}
+$('.tools').oninput=table
+window.onresize=plot
+update()
+setInterval(()=>{if(!$('#login').open)update()},2000)
+</script>
+</body></html>

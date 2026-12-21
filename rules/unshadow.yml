@@ -1,0 +1,14 @@
+title: Unshadow utility executed
+id: 36f56f34-f31d-4b21-9f30-8b6dd036fe24
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: /unshadow
+    condition: selection
+tags:
+    - attack.credential_access
+    - attack.t1003.008
+level: high

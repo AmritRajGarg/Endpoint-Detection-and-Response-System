@@ -1,0 +1,14 @@
+title: Crontab utility executed
+id: 36f56f33-f31d-4b21-9f30-8b6dd036fe23
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: /crontab
+    condition: selection
+tags:
+    - attack.persistence
+    - attack.t1053.003
+level: low

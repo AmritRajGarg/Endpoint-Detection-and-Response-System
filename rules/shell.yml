@@ -1,0 +1,15 @@
+title: Web server spawned a Unix shell
+id: 36f56f30-f31d-4b21-9f30-8b6dd036fe20
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: [/sh, /bash, /dash, /zsh, /ksh]
+        ParentName: [nginx, apache2, httpd, php-fpm]
+    condition: selection
+tags:
+    - attack.execution
+    - attack.t1059.004
+level: critical

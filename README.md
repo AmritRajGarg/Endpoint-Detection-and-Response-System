@@ -4,7 +4,6 @@ Vigil processes Linux process executions, matches five Sigma rules, and records 
 
 ## Start here
 
-## Start here
 
 Vigil offers three ways to get started. Explore the dashboard in your browser with no installation, run the Python demo to see how Sigma rules detect suspicious activity in sample events, or start the full FastAPI and Kafka backend to collect and analyze telemetry from Linux endpoints.
 

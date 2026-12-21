@@ -4,7 +4,9 @@ Vigil processes Linux process executions, matches five Sigma rules, and records 
 
 ## Start here
 
-**Opening a localhost link does not start Vigil.** The address `127.0.0.1` (localhost) points to the computer where you open the browser. Start the software on that computer first. If you just want to explore the dashboard, you can open the offline file directly.
+## Start here
+
+Vigil offers three ways to get started. Explore the dashboard in your browser with no installation, run the Python demo to see how Sigma rules detect suspicious activity in sample events, or start the full FastAPI and Kafka backend to collect and analyze telemetry from Linux endpoints.
 
 ### 1. Download and extract the project
 

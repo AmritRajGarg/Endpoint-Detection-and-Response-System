@@ -2,7 +2,7 @@
 
 Vigil analyzes Linux process activity and turns suspicious behavior into alerts. Each alert shows the process, its parent, the endpoint, the severity, and the associated MITRE ATT&CK technique. Analysts can review the evidence, track investigations, and inspect automated response actions.
 
-**Planned for Windows** — [See the roadmap for real-time monitoring in Vigil 2.0](#roadmap).
+**Vigil 2.0 development update** — [Windows monitoring and detection are implemented in the development build](#development-progress). The current `main` download includes the Linux backend and two demos. The Windows collector is pending publication.
 
 ## Quick start
 
@@ -365,37 +365,37 @@ The integration test runs when `TEST_KAFKA` contains the address of a fresh, dis
 
 The Python backend and Kafka integration were tested on Windows with Python 3.13 and Apache Kafka 4.4.0. Dashboard checks ran in headless Edge. Webhook and Defender tests used simulated services. The Linux eBPF probe, Docker Compose deployment, and live response integrations still require validation in their target environments.
 
+## Development progress
+
+**Vigil 2.0 · Two of five milestones complete**
+
+| Milestone | Status | Scope |
+| --- | --- | --- |
+| 1. Windows telemetry and backend | Complete · Dec 22, 2026 | Native Windows collection, authenticated live console, and persistent event history |
+| 2. Detection and correlation | Complete · Dec 23, 2026 | 44 rules across Windows and Linux, six Windows correlation rules, and scoped exceptions |
+| 3. Interactive SOC dashboard | Next | Endpoint risk overview, expandable process trees, network graphs, and dedicated activity views |
+| 4. Investigation and response | Planned | Incident timelines, rule editing, threat intelligence, response approvals, and report export |
+| 5. Analytics and packaging | Planned | Behavioral baselines, Windows service and installer, performance testing, and hardening |
+
+### What works in the development build
+
+**Windows monitoring.** The local agent streams process relationships, network connections, system metrics, and available Windows event records through FastAPI and WebSockets. It watches Desktop and Downloads activity and selected startup registry keys. The console shows which sources are active, unavailable, or restricted. Live mode runs without Docker or Kafka. Sample data stays in a separate preview.
+
+**Local security and history.** Vigil stores events and alerts in SQLite. Local accounts use Argon2id password hashing, revocable sessions, and administrator or analyst permissions. Administrators can review the audit log and configure retention.
+
+**Detection and correlation.** The build includes 36 Windows and 8 Linux Sigma-style rules with severity and MITRE ATT&CK mappings. Six of the Windows rules combine events over time to identify repeated sign-in failures, a successful sign-in after failures, privileged remote sessions, rapid document changes, connections to many ports, and unusually high DNS query volume. Analysts can inspect the events behind each match. Administrators can suppress recurring matches while preserving the underlying telemetry.
+
+### Validation and limits
+
+The final Windows and correlation test run passed all 26 tests. The rule tests use controlled examples for each of the 44 rules. A separate live check on Windows verified process creation and exit, parent identification, file hashing, a PowerShell alert, evidence review, exception management, and history after restart.
+
+The Windows collector operates in monitoring mode. Some process details and Security log events require additional privileges. Sysmon coverage depends on installation and configuration. Snapshots can miss short-lived activity. The live checks covered a standard Windows account, and the rule tests do not establish detection accuracy across other environments.
+
 ## Roadmap
 
-### Next milestone — Vigil 2.0 for Windows
+Milestone 3 will build on the existing event stream and alert views. The first priorities are a risk overview, a process tree that links children to parents, and a network view that connects processes to remote destinations.
 
-The first priority is **real-time monitoring of a Windows PC**. Today, the Windows launcher runs a demo with synthetic events. Version 2.0 will introduce a separate live mode that runs locally without requiring Docker, Kafka, or a cloud account.
-
-- **Windows agent** — Collect process starts and exits from Windows event sources. Use Sysmon when available for additional process, network, and DNS details.
-- **Live dashboard** — Display the computer name, running processes, parent-child relationships, network connections, and CPU, memory, and disk usage. Label the data source and show when the agent last reported.
-- **Windows detections** — Evaluate Windows events against tested Sigma rules and show the evidence, severity, and MITRE ATT&CK mapping for each match.
-- **Local history** — Retain events across restarts, support time-based searches, and report collection gaps. Keep demo records separate from live data.
-- **Installation and control** — Provide a Windows installer, optional startup at sign-in, and controls to pause and resume collection. Start in monitoring mode with response actions disabled.
-
-The first end-to-end milestone is a simple check on a Windows PC. Launch an application, find its process and parent in the dashboard, close it, and verify that both events remain searchable after restarting Vigil.
-
-### Planned follow-up work
-
-| Area | Planned improvements |
-| --- | --- |
-| Endpoint coverage | Add file and registry monitoring, login events, and Defender alerts. Expand Linux monitoring beyond process execution. |
-| Investigations | Stream events to the dashboard, group related alerts into incidents, and add process trees, timelines, search, and exportable reports. |
-| Detection engineering | Support more Sigma conditions, correlate events across time, and add rule testing and false-positive tuning. |
-| Threat intelligence | Add optional reputation checks for hashes, domains, and IP addresses. Require explicit approval before submitting files to external services. |
-| Response | Add analyst approval workflows, action history, and recovery controls for supported Defender and endpoint integrations. |
-| Reliability and releases | Add persistent event buffering, automated integration tests, performance benchmarks, and versioned Windows releases. |
-
-### Longer-term goals
-
-- **Behavioral analytics** — Evaluate anomaly detection against representative workloads and measure false positives before using scores to prioritize alerts.
-- **Multi-endpoint management** — Centralize device enrollment, sensor health, and policies. Add role-based access, audit logs, configurable retention, and storage for larger event volumes.
-
-The roadmap describes development priorities. Release scope and timing may change as testing progresses.
+Later work includes broader sensor coverage, persistent buffering during interruptions, signed releases, and centralized management for multiple endpoints. Behavioral models will require evaluation against representative workloads before their scores can guide alert prioritization.
 
 ## License
 

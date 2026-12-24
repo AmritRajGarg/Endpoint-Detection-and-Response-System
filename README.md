@@ -2,7 +2,7 @@
 
 Vigil analyzes Linux process activity and turns suspicious behavior into alerts. Each alert shows the process, its parent, the endpoint, the severity, and the associated MITRE ATT&CK technique. Analysts can review the evidence, track investigations, and inspect automated response actions.
 
-**Vigil 2.0 development update** — [Four of five milestones are complete, including investigations, rule testing, threat intelligence and Windows response](#development-progress). The current `main` download includes the Linux backend and two demos. The Windows collector is pending publication.
+**Vigil 2.0 development update** — [All five milestones are implemented in the Windows development build](#development-progress). The public `main` download still contains the Linux backend and demos. Windows source, the portable ZIP and the MSI installer have not been published here.
 
 ## Quick start
 
@@ -367,7 +367,7 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 
 ## Development progress
 
-**Vigil 2.0 · Four of five milestones complete**
+**Vigil 2.0 · Five of five milestones implemented**
 
 | Milestone | Status | Scope |
 | --- | --- | --- |
@@ -375,7 +375,7 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 | 2. Detection and correlation | Complete · Dec 23, 2026 | 44 rules across Windows and Linux, six Windows correlation rules, and scoped exceptions |
 | 3. Interactive SOC dashboard | Complete · Dec 24, 2026 | Risk and throughput charts, live filters, process tree, network map, file and registry activity, and sensor health |
 | 4. Investigations, rules, threat intelligence and response | Complete · Dec 24, 2026 | Incident timelines, rule testing, ATT&CK coverage, local and optional external lookups, Windows actions and report exports |
-| 5. Analytics and packaging | Next | Behavioral baselines, Windows service and installer, performance testing, and hardening |
+| 5. Behavioral analytics, packaging and hardening | Implemented · Dec 25, 2026 | Isolation Forest, optional background service, x64 portable and MSI builds, session controls and release verification |
 
 ### What works in the development build
 
@@ -391,9 +391,15 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 
 **Threat intelligence and response.** Local lookups use observed hashes, DNS history, address labels and YARA. Optional provider connections support VirusTotal, AbuseIPDB, URLhaus and MalwareBazaar. The Response Center supports administrator approvals, per-rule automation and an audit history. Available Windows actions include desktop notifications, process termination, outbound IP blocking, Defender quick scans and reversible file quarantine.
 
+**Behavioral analytics.** Vigil learns from process starts, new remote sockets, CPU, memory and disk utilization on one PC. After 30 usable ten-second intervals, the model scores each new interval against earlier observations. Analysts can compare flagged measurements with previous medians and open the corresponding events. Behavioral flags are advisory and cannot trigger Windows actions.
+
+**Packaging and hardening.** The development build includes an x64 portable ZIP and MSI installer, a separate monitor-only Windows service mode and a release verification script. Session limits, persisted sign-in throttling, browser access checks and session revocation complement the existing local authentication and audit log.
+
 ### Validation and limits
 
-All 50 automated tests passed on Windows. Separate Edge checks covered analyst and administrator access, rule editing, case review, approval requests and report downloads. A live custom rule detected a controlled process. Its case history and rule persisted after restart. A local YARA scan also ran against an observed image.
+The latest run passed 71 automated tests on Windows, including the four separate backend detection tests. Edge checks covered account roles, rule editing, incident review, report downloads, live behavioral intervals and review of flagged activity. A controlled process triggered a custom rule. Earlier checks verified case persistence, a local YARA scan and the approval workflow.
+
+The extracted MSI and portable ZIP contained 785 matching application files. The packaged executable collected live telemetry, displayed a score after learning from this PC and restored the baseline after restart. Service tests exercised the loopback host and simulated registration, rollback and stop handling. Machine-wide installation, service registration at boot, upgrades and removal still require validation on a dedicated test machine. The packages are unsigned.
 
 The Windows tests terminated a disposable child process and quarantined and restored a temporary file. Firewall, Defender and desktop notification tests used simulated Windows calls. External provider tests used simulated replies. Live provider accounts, firewall changes, Defender scans and notification delivery remain unverified.
 
@@ -403,9 +409,9 @@ New installations start in **Monitor**. **Assisted** requires administrator appr
 
 ## Roadmap
 
-Milestone 5 will focus on local behavioral baselines, Windows service support, an installer, performance testing and hardening.
+All five planned milestones are implemented in the Windows development build. Release validation remains open for machine-wide deployment, Windows service lifecycle testing, elevated response actions and real provider accounts.
 
-Later work includes broader sensor coverage, persistent buffering during interruptions, signed releases, and centralized management for multiple endpoints. Behavioral models will require evaluation against representative workloads before their scores can guide alert prioritization.
+Further work includes signed releases, broader sensor coverage, durable buffering during interruptions and management of multiple endpoints. Behavioral thresholds need evaluation across representative workloads before operational use.
 
 ## License
 

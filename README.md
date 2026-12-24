@@ -2,7 +2,7 @@
 
 Vigil analyzes Linux process activity and turns suspicious behavior into alerts. Each alert shows the process, its parent, the endpoint, the severity, and the associated MITRE ATT&CK technique. Analysts can review the evidence, track investigations, and inspect automated response actions.
 
-**Vigil 2.0 development update** — [The development build now includes Windows monitoring, detection and the interactive SOC dashboard](#development-progress). The current `main` download includes the Linux backend and two demos. The Windows collector is pending publication.
+**Vigil 2.0 development update** — [Four of five milestones are complete, including investigations, rule testing, threat intelligence and Windows response](#development-progress). The current `main` download includes the Linux backend and two demos. The Windows collector is pending publication.
 
 ## Quick start
 
@@ -367,15 +367,15 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 
 ## Development progress
 
-**Vigil 2.0 · Three of five milestones complete**
+**Vigil 2.0 · Four of five milestones complete**
 
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | 1. Windows telemetry and backend | Complete · Dec 22, 2026 | Native Windows collection, authenticated live console, and persistent event history |
 | 2. Detection and correlation | Complete · Dec 23, 2026 | 44 rules across Windows and Linux, six Windows correlation rules, and scoped exceptions |
 | 3. Interactive SOC dashboard | Complete · Dec 24, 2026 | Risk and throughput charts, live filters, process tree, network map, file and registry activity, and sensor health |
-| 4. Investigation and response | Next | Incident timelines, rule editing, threat intelligence, response approvals, and report export |
-| 5. Analytics and packaging | Planned | Behavioral baselines, Windows service and installer, performance testing, and hardening |
+| 4. Investigations, rules, threat intelligence and response | Complete · Dec 24, 2026 | Incident timelines, rule testing, ATT&CK coverage, local and optional external lookups, Windows actions and report exports |
+| 5. Analytics and packaging | Next | Behavioral baselines, Windows service and installer, performance testing, and hardening |
 
 ### What works in the development build
 
@@ -387,17 +387,23 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 
 **Interactive SOC dashboard.** The Windows console now opens with a 24-hour risk score, event throughput, rule severity totals, recent alerts and sensor coverage. Analysts can pause the live display, inspect individual events, trace parent and child processes, and filter sockets by selecting nodes on the network map. Separate views show file and registry activity and per-source diagnostics. Dark and light themes are available on desktop and narrow screens.
 
+**Investigations and rules.** Related alerts now open in an incident timeline with their contributing events, process context, ATT&CK mappings and investigation history. Administrators can record findings, resolve a case or mark it as a false positive. The rule library includes a coverage heatmap, enable and disable controls, a Sigma-style YAML editor and an isolated replay tester. Incident reports are available in JSON, HTML and PDF.
+
+**Threat intelligence and response.** Local lookups use observed hashes, DNS history, address labels and YARA. Optional provider connections support VirusTotal, AbuseIPDB, URLhaus and MalwareBazaar. The Response Center supports administrator approvals, per-rule automation and an audit history. Available Windows actions include desktop notifications, process termination, outbound IP blocking, Defender quick scans and reversible file quarantine.
+
 ### Validation and limits
 
-All 33 Windows, detection and dashboard tests passed on the development build. They cover the 44 detection rules, database upgrades, severity filters, risk scoring and authenticated streams. A separate Edge session with live Windows telemetry verified the overview, process tree, network map, pause and resume, reconnection and alert evidence. Earlier checks verified exception management and history after restart.
+All 50 automated tests passed on Windows. Separate Edge checks covered analyst and administrator access, rule editing, case review, approval requests and report downloads. A live custom rule detected a controlled process. Its case history and rule persisted after restart. A local YARA scan also ran against an observed image.
+
+The Windows tests terminated a disposable child process and quarantined and restored a temporary file. Firewall, Defender and desktop notification tests used simulated Windows calls. External provider tests used simulated replies. Live provider accounts, firewall changes, Defender scans and notification delivery remain unverified.
 
 IP scope is available offline. Country and reputation labels require a local lookup file. DNS cache matches are possible names for an address and cannot establish which domain a process used.
 
-The Windows collector operates in monitoring mode. Some process details and Security log events require additional privileges. Sysmon coverage depends on installation and configuration. Snapshots can miss short-lived activity. The live checks covered a standard Windows account, and the rule tests do not establish detection accuracy across other environments.
+New installations start in **Monitor**. **Assisted** requires administrator approval. **Automatic** runs only explicitly assigned rule actions. Some process details and Security log events require additional privileges. Sysmon coverage depends on installation and configuration. Snapshots can miss short-lived activity. The live checks covered a standard Windows account, and the rule tests do not establish detection accuracy across other environments.
 
 ## Roadmap
 
-Milestone 4 will focus on incident timelines and case status, a MITRE ATT&CK coverage view, rule editing and testing, threat intelligence, response approvals and report exports.
+Milestone 5 will focus on local behavioral baselines, Windows service support, an installer, performance testing and hardening.
 
 Later work includes broader sensor coverage, persistent buffering during interruptions, signed releases, and centralized management for multiple endpoints. Behavioral models will require evaluation against representative workloads before their scores can guide alert prioritization.
 

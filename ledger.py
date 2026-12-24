@@ -8,7 +8,15 @@ from detection import RULES
 
 
 class Ledger:
-    def __init__(self, path, machines, webhook):
+    def __init__(self, path, machines, webhook, exceptions=()):
+        self.exceptions = set()
+        known = {rule.id for rule in RULES}
+        for entry in exceptions:
+            if (not isinstance(entry, dict) or set(entry) != {"rule_id", "endpoint", "Image"}
+                    or not all(isinstance(v, str) and v.strip() for v in entry.values())
+                    or entry["rule_id"] not in known):
+                raise ValueError("Expected a known Linux rule_id, endpoint and exact Image")
+            self.exceptions.add((entry["rule_id"], entry["endpoint"], entry["Image"]))
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.machines = machines
@@ -43,7 +51,7 @@ class Ledger:
             if not inserted.rowcount:
                 return
             for rule in RULES:
-                if not rule.matches(event):
+                if (rule.id, event.endpoint, event.Image) in self.exceptions or not rule.matches(event):
                     continue
                 alert_id = str(uuid4())
                 self.db.execute("INSERT INTO alerts(id,event_id,details) VALUES(?,?,?)",

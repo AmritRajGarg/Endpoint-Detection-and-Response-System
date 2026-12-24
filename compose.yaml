@@ -35,6 +35,7 @@ services:
       ANALYST_KEY: ${ANALYST_KEY:?Set an analyst key}
       AGENT_KEYS: ${AGENT_KEYS:?Set the endpoint key map}
       ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+      LINUX_ALLOWLIST: ${LINUX_ALLOWLIST:-}
       ISOLATION: ${ISOLATION:-simulate}
       DEFENDER_IDS: ${DEFENDER_IDS:-}
       DEFENDER_TOKEN: ${DEFENDER_TOKEN:-}

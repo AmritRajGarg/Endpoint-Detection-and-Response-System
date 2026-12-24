@@ -23,6 +23,8 @@ class Rule:
         self.id = str(UUID(spec["id"]))
         self.title = spec["title"]
         self.level = spec["level"]
+        self.tactics = [tag[7:].replace("_", " ").title() for tag in spec["tags"]
+                        if re.fullmatch(r"attack\.[a-z_]+", tag)]
         if self.level not in {"critical", "high", "medium", "low", "informational"}:
             raise ValueError("Unknown severity")
         self.techniques = [tag[7:].upper() for tag in spec["tags"]
@@ -55,7 +57,8 @@ class Rule:
         return True
 
     def summary(self):
-        return dict(rule_id=self.id, title=self.title, severity=self.level, techniques=self.techniques)
+        return dict(rule_id=self.id, title=self.title, severity=self.level,
+                    techniques=self.techniques, tactics=self.tactics)
 
 
 RULES = [Rule(yaml.safe_load(file.read_text(encoding="utf8")))

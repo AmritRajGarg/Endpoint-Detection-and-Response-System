@@ -70,7 +70,10 @@ async def lifespan(app):
         analyst, agents, machines, token, webhook = "", {}, {}, "", ""
     else:
         analyst, agents, machines, token, webhook = configuration()
-    ledger = Ledger(":memory:" if demo else os.getenv("EDR_DB", "edr.db"), machines, webhook)
+    exceptions = [] if demo else json.loads(os.getenv("LINUX_ALLOWLIST") or "[]")
+    if not isinstance(exceptions, list):
+        raise ValueError("LINUX_ALLOWLIST must be a JSON array")
+    ledger = Ledger(":memory:" if demo else os.getenv("EDR_DB", "edr.db"), machines, webhook, exceptions)
     app.state.ledger = ledger
     app.state.analyst = analyst
     app.state.agents = agents

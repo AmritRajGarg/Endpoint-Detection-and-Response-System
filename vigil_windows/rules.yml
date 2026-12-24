@@ -1,0 +1,420 @@
+title: Encoded PowerShell invocation
+id: ps-encoded
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.execution, attack.t1059.001]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Command|contains: [" -encodedcommand "," -enc "]
+  condition: selection
+---
+title: Hidden PowerShell window requested
+id: ps-hidden
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.execution, attack.t1059.001]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Command|contains: ["-windowstyle hidden","-w hidden"]
+  condition: selection
+---
+title: Office started PowerShell
+id: ps-office
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.execution, attack.t1059.001]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Parent: ["winword.exe","excel.exe","outlook.exe","powerpnt.exe"]
+  condition: selection
+---
+title: PowerShell web request
+id: ps-download
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.command_and_control, attack.t1105]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Command|contains: ["invoke-webrequest","downloadstring(","downloadfile("]
+  condition: selection
+---
+title: PowerShell task registration
+id: ps-task
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.persistence, attack.t1053.005]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Command|contains: "register-scheduledtask"
+  condition: selection
+---
+title: Scheduled task creation request
+id: task-create
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.persistence, attack.t1053.005]
+detection:
+  selection:
+    Name: "schtasks.exe"
+    Command|contains: "/create"
+  condition: selection
+---
+title: Scheduled task configuration change
+id: task-change
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.persistence, attack.t1053.005]
+detection:
+  selection:
+    Name: "schtasks.exe"
+    Command|contains: "/change"
+  condition: selection
+---
+title: Windows service creation request
+id: service-create
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.persistence, attack.t1543.003]
+detection:
+  selection:
+    Name: "sc.exe"
+    Command|contains: " create "
+  condition: selection
+---
+title: Service executable configuration change
+id: service-change
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.persistence, attack.t1543.003]
+detection:
+  selection:
+    Name: "sc.exe"
+    Command|contains|all: [" config ","binpath="]
+  condition: selection
+---
+title: HTML application launched from URL
+id: mshta-web
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.stealth, attack.t1218.005]
+detection:
+  selection:
+    Name: "mshta.exe"
+    Command|contains: ["http://","https://"]
+  condition: selection
+---
+title: Registration utility referencing a URL
+id: regsvr-web
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.stealth, attack.t1218.010]
+detection:
+  selection:
+    Name: "regsvr32.exe"
+    Command|contains: ["http://","https://"]
+  condition: selection
+---
+title: DLL launcher referencing temporary storage
+id: dll-temp
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.stealth, attack.t1218.011]
+detection:
+  selection:
+    Name: "rundll32.exe"
+    Command|contains: "\\temp\\"
+  condition: selection
+---
+title: Shadow copy deletion request
+id: shadow-remove
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.impact, attack.t1490]
+detection:
+  selection:
+    Name: "vssadmin.exe"
+    Command|contains: "delete shadows"
+  condition: selection
+---
+title: Backup catalog deletion request
+id: backup-remove
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.impact, attack.t1490]
+detection:
+  selection:
+    Name: "wbadmin.exe"
+    Command|contains: "delete catalog"
+  condition: selection
+---
+title: Local user creation request
+id: account-create
+level: medium
+logsource: {product: windows, category: process}
+tags: [attack.persistence, attack.t1136.001]
+detection:
+  selection:
+    Name: ["net.exe","net1.exe"]
+    Command|contains|all: [" user ","/add"]
+  condition: selection
+---
+title: Local group membership addition requested
+id: group-add
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.privilege_escalation, attack.t1098.007]
+detection:
+  selection:
+    Name: ["net.exe","net1.exe"]
+    Command|contains|all: [" localgroup ","/add"]
+  condition: selection
+---
+title: System information utility invoked
+id: host-info
+level: low
+logsource: {product: windows, category: process}
+tags: [attack.discovery, attack.t1082]
+detection:
+  selection:
+    Name: "systeminfo.exe"
+  condition: selection
+---
+title: Current account discovery
+id: identity
+level: low
+logsource: {product: windows, category: process}
+tags: [attack.discovery, attack.t1033]
+detection:
+  selection:
+    Name: "whoami.exe"
+  condition: selection
+---
+title: Connection enumeration with process IDs
+id: connections
+level: low
+logsource: {product: windows, category: process}
+tags: [attack.discovery, attack.t1049]
+detection:
+  selection:
+    Name: "netstat.exe"
+    Command|contains: ["-ano","-abno"]
+  condition: selection
+---
+title: Network share enumeration
+id: shares
+level: low
+logsource: {product: windows, category: process}
+tags: [attack.discovery, attack.t1135]
+detection:
+  selection:
+    Name: ["net.exe","net1.exe"]
+    Command|contains: " view"
+  condition: selection
+---
+title: Web worker launched PowerShell
+id: web-shell
+level: high
+logsource: {product: windows, category: process}
+tags: [attack.execution, attack.t1059.001]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Parent: ["w3wp.exe","httpd.exe","nginx.exe"]
+  condition: selection
+---
+title: Startup registry value updated
+id: run-key
+level: medium
+logsource: {product: windows, category: registry}
+tags: [attack.persistence, attack.t1547.001]
+detection:
+  selection:
+    Action: ["Added","Modified","Value set"]
+    Key|contains: ["\\run\\","\\runonce\\"]
+  condition: selection
+---
+title: Executable or script created in Startup
+id: startup-file
+level: high
+logsource: {product: windows, category: file}
+tags: [attack.persistence, attack.t1547.001]
+detection:
+  selection:
+    Action: ["Created","Moved"]
+    Path|contains: "\\startup\\"
+    Path|endswith: [".exe",".cmd",".vbs",".ps1",".lnk"]
+  condition: selection
+---
+title: User Account Control policy value changed
+id: uac-change
+level: high
+logsource: {product: windows, category: registry}
+tags: [attack.privilege_escalation, attack.t1548.002]
+detection:
+  selection:
+    Action: "Value set"
+    Key|endswith: ["\\policies\\system\\enablelua","\\policies\\system\\consentpromptbehavioradmin"]
+  condition: selection
+---
+title: Member added to local Administrators
+id: admin-group
+level: high
+logsource: {product: windows, category: auth}
+tags: [attack.privilege_escalation, attack.t1098.007]
+detection:
+  selection:
+    EventID: "4732"
+    GroupSID: "S-1-5-32-544"
+  condition: selection
+---
+title: Windows recorded a scheduled task creation
+id: task-record
+level: medium
+logsource: {product: windows, category: auth}
+tags: [attack.persistence, attack.t1053.005]
+detection:
+  selection:
+    EventID: "4698"
+  condition: selection
+---
+title: Windows recorded a service installation
+id: service-record
+level: medium
+logsource: {product: windows, category: auth}
+tags: [attack.persistence, attack.t1543.003]
+detection:
+  selection:
+    EventID: "4697"
+  condition: selection
+---
+title: Remote interactive logon
+id: rdp-session
+level: low
+logsource: {product: windows, category: auth}
+tags: [attack.lateral_movement, attack.t1021.001]
+detection:
+  selection:
+    EventID: "4624"
+    LogonType: "10"
+  condition: selection
+---
+title: PowerShell connected to a public address
+id: ps-egress
+level: medium
+logsource: {product: windows, category: network}
+tags: [attack.command_and_control, attack.t1105]
+detection:
+  selection:
+    Name: ["powershell.exe","pwsh.exe"]
+    Public: "yes"
+    State: "ESTABLISHED"
+  condition: selection
+---
+title: RDP connection to a public address
+id: rdp-public
+level: high
+logsource: {product: windows, category: network}
+tags: [attack.lateral_movement, attack.t1021.001]
+detection:
+  selection:
+    Public: "yes"
+    Port: "3389"
+    State: "ESTABLISHED"
+  condition: selection
+---
+title: High distinct DNS query volume by process
+id: dns-burst
+level: medium
+logsource: {product: windows, category: dns}
+tags: [attack.command_and_control, attack.t1071.004]
+detection:
+  selection:
+    Source: "Sysmon"
+  condition: selection
+correlation:
+  group: ["Instance"]
+  distinct: "Query"
+  seconds: 30
+  count: 50
+---
+title: Process contacting many ports on one host
+id: port-burst
+level: high
+logsource: {product: windows, category: network}
+tags: [attack.discovery, attack.t1046]
+detection:
+  selection:
+    State: ["ESTABLISHED","SYN_SENT"]
+    Source: "Connections"
+  condition: selection
+correlation:
+  group: ["Instance","Remote"]
+  distinct: "Port"
+  seconds: 30
+  count: 12
+---
+title: Rapid writes across many documents
+id: file-burst
+level: high
+logsource: {product: windows, category: file}
+tags: [attack.impact, attack.t1486]
+detection:
+  selection:
+    Action: ["Modified","Moved","Created"]
+    Path|endswith: [".doc",".docx",".pdf",".xlsx",".txt",".jpg",".png",".encrypted",".locked"]
+  condition: selection
+correlation:
+  group: ["Directory","Source"]
+  distinct: "Path"
+  seconds: 15
+  count: 20
+---
+title: Repeated failed sign-ins for one account
+id: failure-burst
+level: high
+logsource: {product: windows, category: auth}
+tags: [attack.credential_access, attack.t1110.001]
+detection:
+  selection:
+    EventID: "4625"
+  condition: selection
+correlation:
+  group: ["Account","Origin"]
+  seconds: 120
+  count: 5
+---
+title: Successful logon after repeated failures
+id: success-after-failures
+level: critical
+logsource: {product: windows, category: auth}
+tags: [attack.initial_access, attack.t1078]
+detection:
+  selection:
+    EventID: "4625"
+  condition: selection
+correlation:
+  group: ["Account","Origin"]
+  seconds: 300
+  count: 5
+  then: {"EventID":"4624"}
+---
+title: Special privileges after a remote interactive logon
+id: privileged-session
+level: high
+logsource: {product: windows, category: auth}
+tags: [attack.privilege_escalation, attack.t1078]
+detection:
+  selection:
+    EventID: "4624"
+    LogonType: "10"
+  condition: selection
+correlation:
+  group: ["LogonId"]
+  seconds: 30
+  count: 1
+  then: {"EventID":"4672"}

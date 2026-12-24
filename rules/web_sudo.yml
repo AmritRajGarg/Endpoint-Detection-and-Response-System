@@ -1,0 +1,15 @@
+title: Web worker started sudo
+id: 5aadb701-6b70-48b6-8ee1-7c7d52202b50
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: /sudo
+        ParentName: [nginx, apache2, httpd, php-fpm]
+    condition: selection
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+level: high

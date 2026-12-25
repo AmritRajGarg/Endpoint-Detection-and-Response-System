@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!*.py
+!dashboard.html
+!rules/
+!rules/*.yml

@@ -137,7 +137,7 @@ const iconPaths=[
 'M3 4h18v13H3z M12 17v4 M7 21h10',
 'M12 3 2 20h20Z M12 9v4 M12 16v1',
 'M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M12 8v5 M12 16v1']
-const standalone=location.protocol==='file:'
+const standalone=location.protocol==='file:' || location.pathname==='/preview'
 let token=standalone?'':sessionStorage.getItem('vigil')||''
 let page='Overview',data,busy=false
 for(const s in colors) $('#severity').add(new Option(s[0].toUpperCase()+s.slice(1),s))

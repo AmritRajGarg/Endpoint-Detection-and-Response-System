@@ -1,0 +1,13 @@
+.env
+.venv*/
+*.db
+*.db-*
+*.sqlite*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+.vigil/
+build-tools/
+build-windows/
+dist-windows/

@@ -1,24 +1,62 @@
 # Vigil | Endpoint Detection and Response
 
-Vigil analyzes Linux process activity and turns suspicious behavior into alerts. Each alert shows the process, its parent, the endpoint, the severity, and the associated MITRE ATT&CK technique. Analysts can review the evidence, track investigations, and inspect automated response actions.
+Vigil monitors live endpoint activity, correlates suspicious events and helps analysts investigate alerts. The Windows app runs on one PC and stores its data locally in SQLite. The separate Linux backend uses eBPF, FastAPI and Kafka. Both support rule-based detection and MITRE ATT&CK mapping.
 
-**Vigil 2.0 development update** — [All five milestones are implemented in the Windows development build](#development-progress). The public `main` download still contains the Linux backend and demos. Windows source, the portable ZIP and the MSI installer have not been published here.
+**Vigil 2.0.0** · [Windows installer (x64)](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/download/v2.0.0/Vigil-2.0.0-x64.msi) · [Portable ZIP (x64)](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/download/v2.0.0/Vigil-2.0.0-x64-portable.zip) · [Source ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/tags/v2.0.0.zip) · [SHA-256 checksums](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/download/v2.0.0/SHA256SUMS.txt) · [Release notes](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/tag/v2.0.0)
+
+## Start Vigil on Windows
+
+For a first run, use the **portable ZIP**. Both Windows packages include Python and the dashboard. You can run them without installing Python, Docker or Kafka.
+
+### 1. Download a package
+
+| Download | When to choose it | How to start |
+| --- | --- | --- |
+| [Portable ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/download/v2.0.0/Vigil-2.0.0-x64-portable.zip) | Run Vigil from a folder on x64 Windows. | Save the ZIP, right-click it and choose **Extract All**. Select a folder under **Documents**. Open the extracted `Vigil` folder and double-click `Vigil.exe`. Keep the `_internal` folder beside it. |
+| [MSI installer](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/download/v2.0.0/Vigil-2.0.0-x64.msi) | Install Vigil on x64 Windows with a Start menu shortcut. | Save and open the MSI. Approve installation with a Windows administrator account. Open **Vigil** from the Start menu. The [background service](#optional-background-service) is a separate, optional step. |
+| [Source ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/tags/v2.0.0.zip) | Run or modify the code with Python 3.11 or later. | [Extract the project](#download-the-source-project) and follow [Install and start](#install-and-start). |
+
+**Before you run the download** — The Windows packages are unsigned. Download them from the [official release](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/tag/v2.0.0) and compare the file hash with [SHA256SUMS.txt](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/download/v2.0.0/SHA256SUMS.txt). In the download folder, open PowerShell and run the command for your file. If the hash differs, discard the file.
+
+```powershell
+# Portable ZIP
+Get-FileHash .\Vigil-2.0.0-x64-portable.zip -Algorithm SHA256
+
+# MSI installer
+Get-FileHash .\Vigil-2.0.0-x64.msi -Algorithm SHA256
+```
+
+**Upgrading** — Stop Vigil and back up `%LOCALAPPDATA%\Vigil` first. Desktop builds share this folder and upgrade its database automatically. The optional service uses a separate database and account.
+
+### 2. Sign in and check live activity
+
+1. On first launch, create a local Vigil administrator account in the terminal. Enter a username and type a password of 12–256 characters twice. The terminal hides your password as you type. Returning users can sign in with their existing Vigil account.
+2. Keep the terminal open. When the browser opens, sign in at [127.0.0.1:8787](http://127.0.0.1:8787/). The desktop app starts in **Monitor** mode on new installations.
+3. In **Overview**, check for the **Live** indicator and your computer name. Open Notepad and search for `notepad.exe` in **Processes**. Check **Sensor health** for any permissions or optional sensors your PC is missing.
+4. Open **Behavior analytics**. The first baseline needs 30 usable ten-second intervals, usually about five minutes. Select a bar to inspect its events. A flag calls for analyst review and cannot trigger a Windows action.
+
+### 3. Stop or restart Vigil
+
+Press **Ctrl+C** in the terminal to stop the desktop app. Closing the browser leaves the collector running. To restart, open `Vigil.exe` or the installed Start menu shortcut again. Stop the running copy before switching packages.
 
 ## Quick start
 
-Choose a mode based on what you want to try. Both demos use sample data and run without Docker or an analyst key.
+[Development progress](#development-progress) · [SOC dashboard](#using-the-soc-dashboard) · [Behavior analytics](#behavior-analytics) · [Windows service](#optional-background-service) · [Architecture](docs/windows-architecture.md) · [Investigations and response](#windows-investigations-and-response) · [Windows detections](#windows-detections-and-correlation) · [Roadmap](#roadmap)
+
+For either demo or the Linux backend, [download and extract the source](#download-the-source-project) first. Both demos use sample data and run without Docker or an analyst key.
 
 | Mode | Requirements | What you can do |
 | --- | --- | --- |
+| [Windows live monitoring](#start-vigil-on-windows) | x64 Windows for the packaged build, or Windows with Python 3.11+ for source | Explore live events, detections, process trees and network connections without Docker or Kafka. |
 | [Offline dashboard](#offline-dashboard) | Web browser | Explore sample alerts and try the investigation workflow. |
 | [Python demo](#python-demo) | Python 3.11 or later | Run FastAPI and the detection engine against simulated activity. |
 | [Full backend](#full-backend) | Docker Compose or [an existing Kafka broker](#using-an-existing-kafka-broker) | Ingest events, store alerts, and configure response actions. |
 
-For live monitoring, start the full backend and [connect a Linux sensor](#live-linux-monitoring). The sensor runs on each Linux machine you want to monitor.
+For Linux monitoring, start the full backend and [connect a Linux sensor](#live-linux-monitoring) on each host.
 
-### Download the project
+### Download the source project
 
-1. [Download the ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/heads/main.zip) and save it in **Downloads**. You can also select **Code → Download ZIP** on the [repository page](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System).
+1. Download the [Vigil 2.0.0 source ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/tags/v2.0.0.zip) and save it in **Downloads**.
 2. Extract the archive using the instructions for your operating system.
 
    | Operating system | How to extract the ZIP |
@@ -27,7 +65,303 @@ For live monitoring, start the full backend and [connect a Linux sensor](#live-l
    | macOS | Double-click the ZIP in Finder. |
    | Linux | Right-click the ZIP in the file manager and select **Extract Here**. |
 
-3. Open the extracted folder, usually named `Endpoint-Detection-and-Response-System-main`. The **project folder** is the directory containing `dashboard.html`, `Start demo.cmd`, `app.py`, `compose.yaml`, and `rules/`. Keep these files together.
+3. Open the extracted folder and look for `run_windows.py`, `dashboard.html`, `Start demo.cmd`, `app.py`, `compose.yaml` and `rules/`. This is the **project folder**. GitHub names it `Endpoint-Detection-and-Response-System-2.0.0`. Keep all its files together.
+
+## Windows live monitoring
+
+The desktop launcher starts the local sensor, FastAPI server and response worker. New installations use **Monitor** mode. The following instructions apply to the source package and require Python 3.11 or newer. The first run downloads packages from PyPI.
+
+### Install and start
+
+1. Extract the project to a writable local folder. [Open PowerShell in that folder](#open-a-terminal) as a standard user.
+2. Run `py -3 --version`. If necessary, install [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher and reopen PowerShell.
+3. Run this command to set up the environment and start monitoring.
+
+```powershell
+py -3 run_windows.py
+```
+
+The launcher installs Windows dependencies into `.venv-windows`. On the first run, choose a local administrator username and enter a password of 12–256 characters twice. Password input is hidden. A Vigil administrator manages local users and retention. The Windows account that launches the server determines sensor permissions.
+
+Keep the terminal open. When the server is ready, the browser opens [Vigil on this computer](http://127.0.0.1:8787/). Sign in with the credentials you just created. To use a different port or skip automatic browser launch, run `py -3 run_windows.py --port 8789 --no-browser` and open the address printed in PowerShell. Only one collector can use a given data directory at a time.
+
+For a manual installation or a dependency repair, run these commands from the project folder.
+
+```powershell
+py -3 -m venv .venv-windows
+.\.venv-windows\Scripts\python.exe -m pip install -r requirements-windows.txt
+.\.venv-windows\Scripts\python.exe run_windows.py
+```
+
+### Verify live data
+
+1. Check **Overview** for your computer name, the **Live** indicator and changing CPU readings. Select the sensor badge to check source permissions and Windows privileges.
+2. Open a second PowerShell window and run the commands below. They start a harmless child process that waits for 30 seconds and print its process ID.
+
+```powershell
+$sample = Start-Process -FilePath powershell.exe -ArgumentList '-NoProfile', '-Command', 'Start-Sleep -Seconds 30' -WindowStyle Hidden -PassThru
+$sample.Id
+```
+
+3. In **Processes**, search for that ID and select the row. Check the parent PID, path, user, and available command line. SHA-256 and signature results appear after background inspection.
+4. In **Live monitoring**, select **Process** and search for the same ID. Look for the start and exit records. **Pause** freezes the displayed table while collection continues. **Load older** pauses the stream and retrieves more history. Search applies to loaded rows.
+5. In **Network activity**, search for `8787` to find the local connection to Vigil. To check file monitoring, save a new text file in a folder listed under **Sensor health → Folders**. Open **File & registry** and search for its name.
+6. Press **Ctrl+C** in the original server window. Restart with `py -3 run_windows.py`. Use **Load older** or the events API to retrieve records from the previous run.
+
+**Open demo** launches the synthetic browser preview in a separate tab. It writes no records to the Windows database. Close the preview to return to [live Windows detections](#windows-detections-and-correlation).
+
+### Using the SOC dashboard
+
+The Windows console opens on **Overview**. Use the sun or moon button in the header to change the theme. On a narrow screen, open the menu in the upper left to switch views.
+
+| View | What to try |
+| --- | --- |
+| **Overview** | Switch between 1 minute, 5 minutes and 1 hour of telemetry. Hover over the chart for bucket counts. Select a severity to open matching rule alerts from the last 24 hours, or choose **Critical** under **Recent alerts**. |
+| **Live monitoring** | Filter by category and severity. Select a row to inspect the full event. **Info** means no detection was attached to that observation. A triggering event takes the highest severity of its rule matches. Defender detections 1006 and 1116 are critical. |
+| **Processes** | Expand a branch, or search by process name or PID to reveal its ancestors. Select a row to inspect the command line, owner and signature, copy an available SHA-256 hash, or find related events and sockets. Windows can reuse PIDs, so check the event time before attributing historical records. |
+| **Network activity** | Filter by TCP, UDP or connection state. Select a process or remote destination on the map to narrow the table. The map shows up to six process–destination pairs ranked by socket count. The table also includes listening and unconnected sockets. |
+| **File & registry** | Review observed changes under monitored folders and startup keys. Filter by **File** or **Registry** and open a record for its path, action and source. |
+| **Sensor health** | Check the Windows privilege level, source diagnostics, latest event times, queued events and losses. The badge beside the page title opens this view from any page. |
+
+**Reading the numbers.** Events per second is the mean over the last ten completed seconds. Each chart uses 60 completed intervals. A startup inventory can produce a large initial spike. The severity chart counts rule alerts. Selecting **Endpoint risk** shows the calculation for the past 24 hours. The highest severity sets the base score of 5 for low, 25 for medium, 55 for high or 85 for critical. Each additional distinct rule adds 5, up to 15 extra points. Native Defender detections together count as one critical signal. With no signals, the score is zero. This score helps prioritize review. It does not measure the probability of compromise.
+
+**Searching history.** Search narrows the records currently loaded in your browser. The live table keeps up to 500 rows. **Load older** pauses updates while it retrieves additional pages. **Resume** returns to the latest results. After reconnecting, Vigil reloads the current view. Use history for events that occurred during an interruption.
+
+**Network context.** IP scope is calculated locally. DNS names come from the Windows cache and are possible matches only. They cannot prove which domain a process contacted. To add your own country and reputation labels, save a UTF-8 CSV named `network-context.csv` beside `vigil.db` and restart Vigil. Use exactly the header `network,country,reputation`, then one IP address or CIDR network per row followed by its two labels. The most specific network wins. Unmatched addresses show **Unknown** and **Unrated**. The network map runs offline. Optional [threat intelligence](#check-threat-intelligence) queries are separate.
+
+### Behavior analytics
+
+The dashboard compares each completed ten-second interval against previous observations from this PC. Select a measurement to switch between process starts, new remote sockets, CPU, memory and disk usage. Select a bar or a flagged interval to compare readings with the baseline, then choose **View events** to inspect the matching time range.
+
+- **Learning** collects 30 usable intervals. Counts exclude the initial process and socket inventory. An interval with insufficient measurements, known queue loss or unavailable required sensors is marked **Incomplete**.
+- **Ready** uses a local 48-tree Isolation Forest trained on up to 720 previous accepted windows. A high score must coincide with a meaningful increase to raise a flag. A separate median-based check handles unusually large increases when the previous baseline was flat.
+- **Flagged** means an interval merits investigation. Behavioral flags do not trigger Windows actions, change the rule-based endpoint risk score or enter the training history. Mark a flag reviewed to record the decision.
+- **Reset baseline** clears behavioral windows and flags. Existing raw events, alerts and cases remain available. Use this administrator control after a lasting change in workload.
+
+The [Windows architecture guide](docs/windows-architecture.md) describes measurements, thresholds, retention, permissions and the build pipeline. The defaults need validation on representative workloads before using the score for operational decisions.
+
+### Optional background service
+
+The MSI installs the program files. Register the background service separately only if this PC should continue monitoring after sign-out or restart. Open **PowerShell as Administrator** and run the following commands from the installed location.
+
+```powershell
+Set-Location "$env:ProgramFiles\Vigil"
+.\Vigil.exe --install-service
+Get-Service -Name VigilEndpoint
+```
+
+Create a separate Vigil administrator account when prompted. Once the service is running, open [127.0.0.1:8788](http://127.0.0.1:8788/) on the same machine. The service starts automatically on subsequent boots and stores its database under `%ProgramData%\VigilEndpoint`.
+
+The service runs as [LocalService](https://learn.microsoft.com/en-us/windows/win32/services/localservice-account) in **Monitor** mode. The service session has its own registry profile and no interactive user's Desktop or Downloads watcher. Event channels and process details depend on service permissions. Use the desktop application for interactive folder monitoring and Windows response actions. Running both collectors duplicates some work and creates two independent histories.
+
+```powershell
+Stop-Service -Name VigilEndpoint
+Start-Service -Name VigilEndpoint
+```
+
+To remove the service, run `& "$env:ProgramFiles\Vigil\Vigil.exe" --remove-service` from an administrator PowerShell window. To remove the installed application, open **Settings → Apps → Installed apps → Vigil → Uninstall**. The data folders are retained.
+
+### Build and verify the Windows packages
+
+These steps are for developers rebuilding from source. The tested environment used x64 Python 3.13 on Windows 11. Run the commands in the [project folder](#download-the-source-project). Building the MSI also needs the .NET runtime and network access for the hash-checked WiX tool package. Use `--portable-only` to skip that step.
+
+```powershell
+py -3 -m venv .venv-windows
+.\.venv-windows\Scripts\python.exe -m pip install -r requirements-build.txt
+.\.venv-windows\Scripts\python.exe scripts\build_windows.py
+```
+
+The build writes a portable ZIP, MSI and checksums to `dist-windows`. To check the artifacts, use a PC with Microsoft Edge installed.
+
+```powershell
+.\.venv-windows\Scripts\python.exe -m pip install playwright
+.\.venv-windows\Scripts\python.exe scripts\verify_windows_release.py
+.\.venv-windows\Scripts\python.exe scripts\benchmark_windows.py
+```
+
+The release check compares extracted package contents and launches a temporary instance of the packaged executable. It reads live local telemetry and deletes the temporary test database afterwards. The separate benchmark uses generated data. No background service is registered by these checks.
+
+### Windows sensor coverage
+
+| Source | What Vigil collects |
+| --- | --- |
+| Processes | Snapshots of running executables with PID, parent identity, creation time, account, and accessible command lines. Windows Management Instrumentation (WMI) start and stop notifications supplement snapshots when permitted. |
+| System | CPU usage, RAM usage and available bytes, and system volume usage and free bytes. |
+| Connections | TCP and UDP sockets for IPv4 and IPv6, local and remote endpoints, owning process, and available connection state. |
+| DNS | DNS Client and Sysmon events when available. The separate DNS cache reader samples Windows cache entries approximately every 15 seconds. Cache entries do not identify the requesting process or count repeated queries. |
+| Files and registry | Directory notifications for local Desktop and Downloads folders. Registry snapshots cover Run, RunOnce, and policy Run entries. Registry data is hashed. Sysmon can provide broader file and registry coverage. |
+| Authentication | New Security and Windows session events, subject to channel permissions and Windows auditing settings. |
+| Microsoft Defender | New scan, threat detection, remediation, and protection configuration events from the Defender Operational channel. Events 1006 and 1116 also push a threat notification to the open live console. |
+| Executable inspection | SHA-256 and embedded Authenticode status for accessible local executable files up to 512 MiB. Results are cached by path and rechecked periodically. Offline signature checks exclude online revocation checks and separate catalog signatures. |
+
+Snapshots can miss short-lived activity. Protected processes may hide metadata. Multiple sources can observe the same activity. The event source column identifies each observation. Event subscriptions begin when the collector starts. A quiet channel can have zero events even when it is active.
+
+**Sensor health** distinguishes active, degraded, disabled, missing, and access-denied sources. To retry with more Windows privileges, stop Vigil and relaunch from an Administrator PowerShell window under the same Windows account. Vigil checks available sources at launch and leaves Windows audit policy and log configuration under your control. [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) is optional.
+
+### Local security and storage
+
+- The server listens on `127.0.0.1`. Passwords use Argon2id. Sessions use random, revocable HttpOnly cookies with an eight-hour lifetime. Sign out to revoke a session. Each account retains up to eight sessions. Administrators can use **Settings → Sign out other sessions** to end their other sessions. Repeated failed sign-ins trigger a temporary limit that persists across restarts.
+- In **Administration**, administrators can create analyst or administrator accounts, disable other accounts, and set retention from 1 to 365 days. Analysts can view telemetry. Administrators can also review the audit log.
+- The local SQLite database is stored at `%LOCALAPPDATA%\Vigil\vigil.db`. It contains account records, event history, sessions, and audit data. Treat the database as sensitive. Process arguments, file paths, and DNS data can contain private information even with common credential patterns redacted.
+- The database uses WAL mode, automatic schema migrations, batched writes, and hourly cleanup. The default history window is 14 days. The collector also runs cleanup at startup. The sensor panel shows queued and dropped event counts. A full memory queue or abrupt termination can lose pending observations.
+
+### Windows API
+
+Sign in with `POST /api/login` using JSON fields `name` and `password`. Send the returned session cookie with subsequent requests. State-changing requests use JSON, including an empty object for logout. WebSocket clients must supply the local server's exact origin and session cookie.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /health` | Confirm that the server is running in Windows mode. |
+| `GET /api/me`, `POST /api/logout` | Check the active session or sign out. |
+| `GET /api/health` | Read system metrics, privileges, collector state, and source health. |
+| `GET /api/behavior` | Read recent ten-second intervals, baseline size, scores and review history. The live WebSocket signals new windows. |
+| `POST /api/behavior/{start}/review`, `POST /api/behavior/reset` | Mark an interval reviewed or reset the baseline as an administrator. |
+| `POST /api/sessions/revoke` | End other sessions for the current account. |
+| `GET /api/overview?span=60` | Retrieve the 24-hour summary and 60 chart intervals. Supported spans are 60, 300 and 3600 seconds. |
+| `GET /api/events` | Use `category=changes` for both file and registry activity. Filter by `category`, `severity`, `source`, `pid`, or Unix timestamps `start` and `end`. Page by event ID using `before` for older results or `after` for ascending replay. The maximum page size is 500. |
+| `GET /api/processes`, `GET /api/network` | Retrieve current inventories. |
+| `WS /ws` | Receive committed event batches and sensor heartbeats. Add `?view=processes` or `?view=network` for changing inventories, `?view=changes` for file and registry events, or `?view=overview&span=300` for five-minute charts. After a disconnect, clients can replay missed events using the last received ID. |
+| `GET /api/audit`, `GET /api/users`, `POST /api/users`, `PATCH /api/users/{name}` | Review actions and manage local accounts as an administrator. |
+| `GET /api/settings`, `PUT /api/settings` | Review or change retention as an administrator. |
+
+### Run Windows tests
+
+After installing the Windows dependencies, run the following command from the project folder to check local collection, authentication and streaming.
+
+```powershell
+.\.venv-windows\Scripts\python.exe -m unittest -v test_windows
+```
+
+For an optional browser check, use a PC with Microsoft Edge installed. The following commands add Playwright to the local Python environment and run the console with temporary test records and an isolated account. Your live database stays separate.
+
+```powershell
+.\.venv-windows\Scripts\python.exe -m pip install playwright
+.\.venv-windows\Scripts\python.exe verify_dashboard.py
+```
+
+The [complete test command](#api-and-tests) also covers detection rules, database upgrades and dashboard calculations.
+
+## Windows detections and correlation
+
+The local collector evaluates enabled rules as events arrive. There are 36 built-in Sigma-style Windows rules. Open **Detection rules** to search by title, tactic or technique. Open **Alerts** to inspect a match, then expand its supporting events. In Monitor mode, Windows alerts are recorded for review. See [Configure response](#configure-response) to enable actions.
+
+### Verify a detection
+
+Keep Vigil running and open **Alerts**. In another PowerShell terminal, launch a child process that waits for 15 seconds.
+
+```powershell
+$check = Start-Process powershell.exe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Start-Sleep -Seconds 15' -PassThru
+$check.Id
+```
+
+Search for the printed process ID. On a machine with readable process arguments, the expected alert is **Hidden PowerShell window requested** (`ps-hidden`, medium, [T1059.001](https://attack.mitre.org/techniques/T1059/001/)). Check its source and command line. This example shows how legitimate activity can match a rule.
+
+### Correlation windows
+
+Six rules combine multiple observations. Windows uses a single local endpoint database. Time windows, groups and thresholds are additional Vigil fields in [the Windows rule pack](vigil_windows/rules.yml).
+
+| Signal | Group | Threshold |
+| --- | --- | --- |
+| Failed logons | Account and origin | 5 failures in 120 seconds |
+| Success after failures | Account and origin | 5 failures in the preceding 300 seconds, followed by success |
+| Privileged remote session | Windows logon ID | Remote interactive logon followed by special privileges within 30 seconds |
+| Document write burst | Directory and sensor source | 20 distinct document paths in 15 seconds |
+| Port discovery | Process instance and remote address | 12 distinct ports in 30 seconds |
+| DNS activity | Sysmon process GUID | 50 distinct names in 30 seconds |
+
+Vigil uses collector timestamps and observation order. It records events, correlation state and alerts in the same SQLite transaction before streaming updates. A correlation emits once per group per window. Repeated single-process matches for the same rule, PID and executable name are suppressed for three seconds. Review rapid writes alongside process activity to distinguish routine bulk edits from possible encryption.
+
+Authentication, group membership, service installation and task audit records depend on access to the Security log and enabled audit policies. DNS bursts require Sysmon query events. Unavailable command lines, short-lived processes and sampling gaps can reduce coverage. The Security log parser excludes process arguments. Process snapshots and supported Sysmon records supply command lines with best-effort credential redaction.
+
+### Manage exceptions
+
+Administrators can open an alert, select a field such as **Image** or **Directory**, enter a reason and choose **Save exception**. Choose the narrowest relevant field. A **Name** exception applies to every path with that executable name. Remove exceptions under **Administration → Rule exceptions**.
+
+Windows exceptions match one rule and one exact, case-insensitive field value. They preserve raw events and prior alerts. Changing an exception resets pending correlation evidence for that rule. Vigil audits changes. Analysts have read-only access to alerts and evidence.
+
+### API and tests
+
+- `GET /api/rules` lists Windows detection metadata. `GET /api/alerts?limit=100` returns the latest matches. Use `before` to page by alert ID, `severity` to narrow results and `start` for a Unix timestamp lower bound.
+- `GET /api/alerts/{id}/evidence` returns the retained source events. The authenticated WebSocket sends `detections` packets after commit. Native Defender notifications use the separate `alert` packet.
+- Administrators can list or add exceptions at `/api/allowlist` with GET or POST. A JSON entry contains `rule`, `field`, `value` and `reason`. Send DELETE with an empty JSON object to `/api/allowlist/{id}` to remove one.
+
+After installing the source dependencies, run the Windows and backend detection suites from the project folder. The response tests create and terminate their own child process and move a disposable file in a temporary directory.
+
+```powershell
+.\.venv-windows\Scripts\python.exe -m unittest -v test_behavior test_operations test_dashboard test_correlation test_windows test_detection
+```
+
+## Windows investigations and response
+
+Start with [Windows live monitoring](#windows-live-monitoring). Vigil starts in **Monitor** on a new installation. The selected mode persists across restarts. The Windows account determines which system actions are available. A Vigil administrator manages the response policy, decisions, investigation notes, API keys and rules. Analysts can read evidence, check local intelligence and export reports.
+
+### Investigate an alert
+
+1. Open **Alerts**, select a detection and choose **Open incident**. You can also open **Incidents** and select a case number.
+2. Expand an entry in **Evidence timeline** to inspect its source record, timestamp and fields. Alert entries include the matching rule, severity, ATT&CK mapping and contributing event IDs. **Context** highlights nearby observations with the same PID and process start time, within one minute before or after the evidence window.
+3. As a Vigil administrator, select **Investigating**, record what you found and save. Add a reason to close a case as **Resolved** or **False Positive**. Reopen a closed case by moving it back to **Investigating**. Marking a false positive leaves the rule active. Use a [scoped exception](#manage-exceptions) if future matches should be suppressed.
+4. Select **JSON**, **HTML** or **PDF** to download the incident, its timeline and response outcomes. The reports can include sensitive paths, command lines and account names. Store and share them accordingly.
+
+Vigil groups alerts on this PC when they share an observed process instance or, when that information is unavailable, a matching process GUID, account, directory, remote address, registry key, image or rule/PID pair. A gap of more than 15 minutes or a closed incident starts a new group. Check the underlying events before concluding that grouped activity has the same cause. Retention can remove old evidence. Missing event IDs are listed in the incident.
+
+### Test a rule without triggering an action
+
+1. Open **Detection rules**. Each colored ATT&CK tile shows the number of enabled rules for a mapped technique. Choose a tile to filter the library. Coverage counts describe configured rules and do not measure detection accuracy.
+2. Choose **Create rule** and select **Test rule**. The editable PowerShell example includes a matching sample. A successful test shows one match. Change the sample process name to `notepad.exe` and run the test again to see zero matches.
+3. To check actual telemetry, clear the sample field and select **Test rule**. The tester replays up to 500 recent events of that category in a temporary database. It ignores exceptions and creates no live alerts or response requests.
+4. Choose **Save rule**. New rules start disabled. Review the YAML and select **Disabled** to enable the rule. Use **Duplicate to edit** to adapt a built-in rule under a unique ID. Saving edited YAML clears the assigned action. Disabling a rule clears pending correlation state and cancels its waiting actions.
+
+The editor supports Vigil's Windows Sigma-style subset. Use `id`, `title`, `level`, two ATT&CK `tags`, `logsource` and `detection`. A rule uses one `selection` and `condition: selection`. Supported string comparisons are exact, `contains`, `startswith` and `endswith`. A list matches any value by default, and `|all` requires every value. Wildcards and YAML aliases are rejected. The optional `correlation` block supports grouping, a time window, counts, distinct values and a follow-up selection. See the [Windows rule pack](vigil_windows/rules.yml) for examples.
+
+### Check threat intelligence
+
+- Open **Threat intelligence** and enter an IP, domain or SHA-256. **Check locally** reads the endpoint's observed image hashes, optional address labels, matching DNS observations from the latest 5,000 DNS records and previous lookup results.
+- To check a file, select an observed hash and choose **Scan locally with YARA**. The file must still match the observed hash. Scans are limited to local, single-link files up to 64 MiB. The default rule identifies Windows PE headers. It is a file-type check, not a malware verdict. Administrators can replace it under **Settings**. [YARA includes are disabled and matching has a timeout](https://yara.readthedocs.io/en/stable/yarapython.html).
+- For optional reputation checks, save a provider key in **Settings**. Keys are protected with [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata). The console shows only whether a key is configured. Use **Remove** to clear a saved key.
+- Choose a provider and review the indicator before confirming. Vigil sends the selected indicator to that provider only when a fresh cached result is unavailable. The cache is fresh for six hours. No file contents are uploaded. Treat internal domains as private and check them locally.
+
+| Provider | Supported lookup |
+| --- | --- |
+| [VirusTotal](https://docs.virustotal.com/reference/file-info) | SHA-256, [IP address](https://docs.virustotal.com/reference/ip-info) or [domain](https://docs.virustotal.com/reference/domain-info) |
+| [AbuseIPDB](https://docs.abuseipdb.com/) | Public IP address |
+| [URLhaus](https://urlhaus-api.abuse.ch/) | Domain or public IP address |
+| [MalwareBazaar](https://bazaar.abuse.ch/api/) | SHA-256 metadata |
+
+### Configure response
+
+| Mode | Behavior |
+| --- | --- |
+| **Monitor** | Default for a new installation. Vigil records detections and keeps the response queue inactive. |
+| **Assisted** | Manual requests and assigned rule actions wait for an administrator to approve or reject them. |
+| **Automatic** | Only enabled rules with explicitly assigned actions run automatically. Manual requests still require approval. |
+
+To try the approval flow safely, open **Response center**, select **Assisted** and confirm. Open an active incident, choose **Desktop notification** under a related alert and select **Request action**. Return to the queue, select **Review** and check the target. Choose **Reject** to test the workflow without executing anything, or **Approve and run** to submit the notification to Windows. The action number opens its outcome. Administrator decisions also appear in **Audit log**.
+
+To assign an action, choose a mode first, then open **Detection rules**, select an enabled rule, choose an action and save the policy. Each rule can have one action. Changing modes clears all assignments and cancels waiting actions. Operations already underway can finish. Automatic requests skip initial inventories and stale observations. Rate limits apply. After an interrupted execution, verify the endpoint before taking further action.
+
+| Action | Scope and recovery |
+| --- | --- |
+| Desktop notification | Submits an alert to the current Windows session. Windows notification settings control visibility. |
+| Terminate process | Requires a live process snapshot. Vigil checks the PID, creation time, image and owner. Windows system paths and Vigil's own process chain are excluded. Termination can lose unsaved work and cannot be undone. |
+| Block outbound IP | Creates a [Windows Firewall rule](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nn-netfw-inetfwrule) for one public remote IP. Requires an elevated Windows session. Choose **Unblock** to remove Vigil's rule. |
+| Defender quick scan | Requests a [Microsoft Defender quick scan](https://learn.microsoft.com/en-us/powershell/module/defender/start-mpscan). Requires Windows administrator privileges and an available Defender installation. Check Windows Security for findings. |
+| Quarantine file | Moves a verified Desktop or Downloads file into the local `quarantine` folder beside the database under an inert filename. Requires a matching fingerprint, one local volume and a file up to 64 MiB. **Restore** checks the file and refuses to overwrite an occupied path. Quarantine is a reversible move, not a malware sandbox. |
+
+Each operation can be requested once per alert. The response history retains block and quarantine records for recovery. Treat the database and quarantine folder as sensitive. Upgrading migrates the local database and groups retained alerts. A database upgraded by this version needs the matching Windows build.
+
+### Investigation API
+
+Use the session from the [Windows API](#windows-api). Administrator-only mutations are checked on the server.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/incidents`, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}` | List cases, reconstruct the retained timeline or save a review using the current revision. |
+| `GET /api/incidents/{id}/report/{kind}` | Download `json`, `html` or `pdf`. |
+| `POST /api/rules/test`, `PUT /api/rules/{id}` | Test a draft or change an enabled rule, custom definition or response assignment. |
+| `GET /api/intel/recent`, `POST /api/intel`, `POST /api/intel/scan` | Check observed hashes, look up an indicator or run YARA on an observed image. |
+| `GET /api/intel/settings`, `PUT /api/intel/settings/{provider}` | Review provider configuration or save a key or local YARA rules. |
+| `GET /api/responses`, `POST /api/responses`, `PUT /api/responses/mode` | Read the queue, request an action by alert ID or change the operating mode. |
+| `POST /api/responses/{id}/{decision}` | Approve, reject or reverse an eligible action using `approve`, `reject` or `undo`. |
 
 ## Offline dashboard
 
@@ -40,7 +374,7 @@ The preview runs entirely in the browser. After download, it works offline witho
 
 ## Open a terminal
 
-The Python demo and full backend use commands that run from the project folder. Choose the instructions for your operating system.
+The Windows collector, Python demo, and full backend use commands that run from the project folder.
 
 - **Windows** — Open the folder in File Explorer, click the address bar, type `powershell`, and press **Enter**.
 - **macOS** — In Finder, right-click the folder and select **Services → New Terminal at Folder**. Alternatively, open Terminal, type `cd` followed by a space, drag the folder into Terminal, and press **Return**.
@@ -265,8 +599,10 @@ To stop collection, press **Ctrl+C** in the sensor terminal and run `unset AGENT
 
 | Symptom | Resolution |
 | --- | --- |
-| GitHub displays HTML source | [Extract the ZIP](#download-the-project) and open the local `dashboard.html` file in a browser. |
-| The Windows launcher closes immediately | [Run the launcher in PowerShell](#windows) to read the error. Check the Python version and internet connection. |
+| GitHub displays HTML source | [Extract the ZIP](#download-the-source-project) and open the local `dashboard.html` file in a browser. |
+| The Windows app closes immediately | Open PowerShell in the folder containing `Vigil.exe` and run `.\Vigil.exe` to read the message. For a portable copy, extract the entire ZIP and keep the `_internal` folder beside the executable. |
+| The Windows dashboard does not open | Check that the terminal is still running and open the address it displays. If another program uses port 8787, run `.\Vigil.exe --port 8789` from the application folder. |
+| The Windows Python demo closes immediately | [Run the demo launcher in PowerShell](#windows) to read the error. Check the Python version and internet connection. |
 | The browser reports a refused connection | For the demo, use the address printed by the running Python server. For the full backend, run `docker compose ps` and `docker compose logs --tail=60 api kafka`. |
 | Docker cannot reach the engine | Start Docker Desktop or the Linux Docker service, then retry `docker version`. |
 | Compose cannot find its configuration | [Open a terminal](#open-a-terminal) in the folder containing `compose.yaml`. |
@@ -278,7 +614,7 @@ To stop collection, press **Ctrl+C** in the sensor terminal and run `unset AGENT
 
 ## Detection rules
 
-Vigil includes five experimental rules for Linux process creation. Each rule assigns a severity and maps the observed behavior to a MITRE ATT&CK technique.
+Vigil includes eight experimental Linux process creation rules alongside the [36 Windows rules](#windows-detections-and-correlation). Each rule assigns a severity and maps observed behavior to a MITRE ATT&CK tactic and technique.
 
 | Observed activity | Severity | ATT&CK |
 | --- | --- | --- |
@@ -287,6 +623,11 @@ Vigil includes five experimental rules for Linux process creation. Each rule ass
 | Unshadow utility execution | High | [T1003.008](https://attack.mitre.org/techniques/T1003/008/) |
 | Network configuration tools launched by a shell | Medium | [T1016](https://attack.mitre.org/techniques/T1016/) |
 | Crontab execution | Low | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) |
+| Web worker starting sudo | High | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) |
+| Web worker starting whoami | Medium | [T1033](https://attack.mitre.org/techniques/T1033/) |
+| Web worker starting useradd | High | [T1136.001](https://attack.mitre.org/techniques/T1136/001/) |
+
+For Linux exceptions, set `LINUX_ALLOWLIST` in the backend environment to a JSON array of objects with `rule_id` (the YAML UUID), `endpoint`, and `Image` (the full observed path). All three values must match exactly, including case. Restart the API or run `docker compose up -d` after changes. Matching events remain searchable and skip the corresponding alert and response jobs.
 
 Legitimate administrative work can trigger these rules. Review matches against normal activity on each host before enabling automated isolation.
 
@@ -355,10 +696,10 @@ Coverage can be reduced by relative paths, renamed binaries, truncated parent na
 
 ## Tests and validation
 
-With the project's Python environment active and dependencies installed, run the test suite from the project folder.
+For Windows live monitoring, use the [Windows test commands](#api-and-tests). To test the separate Kafka backend, activate its Python environment, install `requirements.txt` and run the following command from the project folder.
 
 ```sh
-python -m unittest -v
+python -m unittest -v test_detection test_pipeline
 ```
 
 The integration test runs when `TEST_KAFKA` contains the address of a fresh, disposable Kafka broker. It uses the application's consumer group and requires an empty topic.
@@ -367,7 +708,7 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 
 ## Development progress
 
-**Vigil 2.0 · Five of five milestones implemented**
+**[Vigil 2.0.0](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/tag/v2.0.0) · All five milestones implemented**
 
 | Milestone | Status | Scope |
 | --- | --- | --- |
@@ -375,9 +716,9 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 | 2. Detection and correlation | Complete · Dec 23, 2026 | 44 rules across Windows and Linux, six Windows correlation rules, and scoped exceptions |
 | 3. Interactive SOC dashboard | Complete · Dec 24, 2026 | Risk and throughput charts, live filters, process tree, network map, file and registry activity, and sensor health |
 | 4. Investigations, rules, threat intelligence and response | Complete · Dec 24, 2026 | Incident timelines, rule testing, ATT&CK coverage, local and optional external lookups, Windows actions and report exports |
-| 5. Behavioral analytics, packaging and hardening | Implemented · Dec 25, 2026 | Isolation Forest, optional background service, x64 portable and MSI builds, session controls and release verification |
+| 5. Behavioral analytics, packaging and hardening | Complete · Dec 25, 2026 | Isolation Forest, optional background service, x64 portable and MSI builds, session controls and release verification |
 
-### What works in the development build
+### What Vigil 2.0.0 includes
 
 **Windows monitoring.** The local agent streams process relationships, network connections, system metrics, and available Windows event records through FastAPI and WebSockets. It watches Desktop and Downloads activity and selected startup registry keys. The console shows which sources are active, unavailable, or restricted. Live mode runs without Docker or Kafka. Sample data stays in a separate preview.
 
@@ -393,13 +734,13 @@ The Python backend and Kafka integration were tested on Windows with Python 3.13
 
 **Behavioral analytics.** Vigil learns from process starts, new remote sockets, CPU, memory and disk utilization on one PC. After 30 usable ten-second intervals, the model scores each new interval against earlier observations. Analysts can compare flagged measurements with previous medians and open the corresponding events. Behavioral flags are advisory and cannot trigger Windows actions.
 
-**Packaging and hardening.** The development build includes an x64 portable ZIP and MSI installer, a separate monitor-only Windows service mode and a release verification script. Session limits, persisted sign-in throttling, browser access checks and session revocation complement the existing local authentication and audit log.
+**Packaging and hardening.** The [Windows release](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/releases/tag/v2.0.0) includes an x64 portable ZIP and MSI installer, a separate monitor-only Windows service mode and a release verification script. Session limits, persisted sign-in throttling, browser access checks and session revocation complement the existing local authentication and audit log.
 
 ### Validation and limits
 
 The latest run passed 71 automated tests on Windows, including the four separate backend detection tests. Edge checks covered account roles, rule editing, incident review, report downloads, live behavioral intervals and review of flagged activity. A controlled process triggered a custom rule. Earlier checks verified case persistence, a local YARA scan and the approval workflow.
 
-The extracted MSI and portable ZIP contained 785 matching application files. The packaged executable collected live telemetry, displayed a score after learning from this PC and restored the baseline after restart. Service tests exercised the loopback host and simulated registration, rollback and stop handling. Machine-wide installation, service registration at boot, upgrades and removal still require validation on a dedicated test machine. The packages are unsigned.
+The extracted MSI and portable ZIP contained 785 matching application files. The packaged executable collected live telemetry, displayed a score after learning from the test PC and restored the baseline after restart. Service tests exercised the loopback host and simulated registration, rollback and stop handling. Machine-wide installation, service registration at boot, upgrades and removal still require validation on a dedicated test machine. The packages are unsigned.
 
 The Windows tests terminated a disposable child process and quarantined and restored a temporary file. Firewall, Defender and desktop notification tests used simulated Windows calls. External provider tests used simulated replies. Live provider accounts, firewall changes, Defender scans and notification delivery remain unverified.
 
@@ -409,7 +750,7 @@ New installations start in **Monitor**. **Assisted** requires administrator appr
 
 ## Roadmap
 
-All five planned milestones are implemented in the Windows development build. Release validation remains open for machine-wide deployment, Windows service lifecycle testing, elevated response actions and real provider accounts.
+Vigil 2.0.0 includes all five planned milestones. Further validation covers machine-wide deployment, Windows service lifecycle testing, elevated response actions and real provider accounts.
 
 Further work includes signed releases, broader sensor coverage, durable buffering during interruptions and management of multiple endpoints. Behavioral thresholds need evaluation across representative workloads before operational use.
 

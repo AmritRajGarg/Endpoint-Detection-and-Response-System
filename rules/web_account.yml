@@ -1,0 +1,15 @@
+title: Web worker started local account creation utility
+id: 5aadb701-6b70-48b6-8ee1-7c7d52202b52
+status: experimental
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|endswith: /useradd
+        ParentName: [nginx, apache2, httpd, php-fpm]
+    condition: selection
+tags:
+    - attack.persistence
+    - attack.t1136.001
+level: high

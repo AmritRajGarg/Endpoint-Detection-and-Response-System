@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vigil · Security overview</title>
+<link rel="stylesheet" href="/ui/console.css">
+<script type="module" src="/ui/console.js"></script>
+</head>
+<body>
+<template id="mark">
+  <div class="brand">
+    <svg viewBox="0 0 40 44" aria-hidden="true">
+      <path d="M20 2 37 9v11q0 12-17 22Q3 32 3 20V9Z" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <path d="m10 15 10 14 10-17-10 9Z" fill="currentColor"/>
+    </svg>Vigil
+  </div>
+</template>
+<section class="panel" id="signin" hidden>
+<h1>Sign in to Vigil</h1>
+<p>Use the local account created during setup.</p>
+<form id="login">
+<label>Username<input name="name" autocomplete="username" required maxlength="48"></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+<p class="error" role="alert"></p>
+<button class="primary">Sign in</button>
+</form>
+</section>
+
+<div id="workspace" hidden>
+  <aside id="sidebar">
+    <nav aria-label="Primary"></nav>
+    <div class="sidebottom">
+      <a class="navitem" href="/preview" target="_blank" rel="noopener" id="demo">Open demo</a>
+      <div class="userbox">
+        <div class="avatar"></div>
+        <div id="identity"></div>
+        <button id="logout" class="plain" title="Sign out" aria-label="Sign out"></button>
+      </div>
+    </div>
+  </aside>
+  <button hidden id="scrim" aria-label="Close menu"></button>
+  <div class="stage">
+    <header class="row between">
+      <div class="row"><button class="plain" id="menu" aria-label="Toggle menu"></button>
+        <span class="row" id="machine"></span><span id="connection" class="pill warn" role="status">Connecting</span>
+      </div>
+      <div class="row"><time id="stamp"></time><button class="square" id="theme"></button>
+        <button class="square" id="manage" title="Administration" aria-label="Administration" hidden></button></div>
+    </header>
+    <main>
+      <div class="heading row between">
+        <h1></h1><button id="badge" class="row" data-go="health"></button>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <section id="overview" hidden></section>
+      <section id="health" hidden></section>
+      <section id="ops" hidden></section>
+      <section id="records" hidden>
+        <div class="panel">
+          <div class="row tools">
+            <label class="searchbox"><input type="search" id="search" autocomplete="off" placeholder="Search loaded records" aria-label="Search loaded records"></label>
+            <select id="category" aria-label="Category"></select>
+            <select id="level" aria-label="Severity"></select>
+            <select id="protocol" aria-label="Protocol"><option value="">All protocols</option><option>TCP</option><option>UDP</option></select>
+            <select id="statusFilter" aria-label="Connection state"></select>
+            <button id="pause"></button>
+            <button id="reload" class="square" aria-label="Refresh" title="Refresh"></button>
+          </div>
+          <div id="filters" class="row" hidden></div>
+        </div>
+        <section id="map" class="panel" hidden></section>
+        <div class="panel">
+          <div class="paneltop row between">
+            <h2 id="tabletitle"></h2><div class="row"><span id="count" class="sub"></span><div id="treeControls" class="row" hidden>
+              <button id="expand">Expand all</button><button id="collapse">Collapse all</button>
+            </div></div>
+          </div>
+          <div class="scroll"><table><thead></thead><tbody></tbody></table>
+            <div class="empty" id="empty"></div>
+          </div>
+          <div class="footer row between"><small id="footnote"></small><button id="older">Load older</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<dialog id="inspect" aria-labelledby="sheetTitle">
+  <div class="row between"><h2 id="sheetTitle"></h2><button data-close>Close</button></div>
+  <div id="sheet"></div>
+</dialog>
+<dialog id="confirmAction">
+  <h2>Confirm action</h2><p></p>
+  <div class="row"><button data-close>Cancel</button><button class="primary">Confirm</button></div>
+</dialog>
+<dialog id="drawer">
+<div class="row between"><h2>Record details</h2><button data-close aria-label="Close">Close</button></div><div class="row" id="quick"></div><dl></dl>
+<section id="investigate" hidden>
+<h2>Matching events</h2><div id="evidence"></div>
+<form id="allow" hidden>
+<label>Allow future matches for this rule with the exact value<select id="scope" required></select></label>
+<label>Reason<input id="reason" maxlength="240" required></label>
+<button>Save exception</button></form><p role="status" id="result"></p>
+</section>
+</dialog>
+<dialog id="admin">
+<div class="row between"><h2>Administration</h2><button data-close>Close</button></div>
+<p class="error" role="status"></p>
+<section>
+<h2>Local accounts</h2><div id="accounts"></div>
+<form id="add">
+<label>Username<input name="name" required maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,47}"></label>
+<label>Password · minimum 12 characters<input name="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
+<label>Access<select name="role"><option value="analyst">Analyst · read telemetry</option><option value="admin">Administrator · manage accounts and settings</option></select></label>
+<button class="primary">Create account</button>
+</form>
+</section>
+<section><h2>Rule exceptions</h2><div id="exceptions"></div></section>
+<section><h2>Data retention</h2>
+<form id="retention"><label>Days to keep events and audit entries<input name="days" type="number" required min="1" max="365"></label>
+<p>Records older than this limit are removed at startup and during hourly cleanup.</p>
+<button>Save retention</button></form></section>
+</dialog>
+<div id="message" role="status"></div>
+
+</body>
+</html>

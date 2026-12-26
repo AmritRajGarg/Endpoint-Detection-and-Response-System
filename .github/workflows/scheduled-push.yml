@@ -1,0 +1,140 @@
+name: Scheduled Vigil push
+run-name: ${{ github.event_name == 'schedule' && 'Check scheduled Vigil push' || inputs.preview && 'Preview scheduled Vigil push' || 'Publish due Vigil commits' }}
+
+on:
+  schedule:
+    - cron: '3,18,33,48 * * * *'
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Validate the schedule without publishing
+        type: boolean
+        default: true
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: vigil-scheduled-push
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'AmritRajGarg/Endpoint-Detection-and-Response-System' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      vars.VIGIL_SCHEDULE != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Do not check out or execute any staged code. Only use GitHub's refs API.
+      - name: Verify approved commits and advance main one file at a time
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ vars.VIGIL_SCHEDULE }}
+          EVENT: ${{ github.event_name }}
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.preview && 'true' || 'false' }}
+        run: |
+          import json, os, re, sys
+          from datetime import datetime, timedelta, timezone
+          from urllib.request import Request, urlopen
+
+          def now():
+              return datetime.now(timezone.utc)
+
+          def parse_time(value):
+              t = datetime.fromisoformat(value)
+              if t.tzinfo is None:
+                  sys.exit("Include a timezone offset in every timestamp.")
+              return t.astimezone(timezone.utc)
+
+          def stop(message):
+              print(message)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  print(message, file=summary)
+              sys.exit(0)
+
+          def api(path, data=None):
+              request = Request(
+                  os.environ["GITHUB_API_URL"] + "/repos/" + os.environ["GITHUB_REPOSITORY"] + path,
+                  data=json.dumps(data).encode() if data is not None else None,
+                  method="PATCH" if data is not None else "GET",
+                  headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                           "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
+              )
+              with urlopen(request, timeout=20) as response:
+                  return json.load(response)
+
+          def branch(name):
+              return api("/git/ref/heads/" + name)["object"]["sha"]
+
+          raw = os.environ["PLAN"].strip()
+          if not raw:
+              stop("No scheduled push. See docs/scheduled-pushes.md to prepare one.")
+          plan = json.loads(raw)
+          if not isinstance(plan, dict) or set(plan) - {"at", "until", "commits"}:
+              sys.exit("Expected at, commits and an optional until.")
+          start = parse_time(plan["at"])
+          end = parse_time(plan["until"]) if "until" in plan else start + timedelta(hours=24)
+          chain = plan["commits"]
+          if not start < end <= start + timedelta(hours=24):
+              sys.exit("The publishing window must be positive and at most 24 hours.")
+          if (not isinstance(chain, list) or not 1 <= len(chain) <= 50 or
+                  any(not isinstance(c, str) or not re.fullmatch("[0-9a-f]{40}", c) for c in chain)
+                  or len(set(chain)) != len(chain)):
+              sys.exit("List 1 to 50 distinct full commit IDs in publishing order.")
+
+          preview = os.environ["PREVIEW"] == "true"
+          print(f"UTC publishing window: {start} to {end}")
+          if now() < start and not preview:
+              stop(f"Waiting until {start}.")
+          current = branch("main")
+          if current == chain[-1]:
+              stop("Already published. Clear VIGIL_SCHEDULE before preparing another batch.")
+          if now() >= end:
+              if os.environ["EVENT"] == "schedule" and now() >= end + timedelta(hours=1):
+                  stop("Expired. Clear VIGIL_SCHEDULE and review the last run.")
+              sys.exit("The publication window closed. Review main before rescheduling.")
+          if branch("vigil-staging") != chain[-1]:
+              sys.exit("Staging does not match the approved tip. Review the schedule.")
+
+          # Validate the entire batch before advancing main, including on a retry.
+          base = None
+          for i, sha in enumerate(chain):
+              item = api("/commits/" + sha)
+              if item["sha"] != sha or len(item["parents"]) != 1:
+                  sys.exit("Only ordinary single-parent commits are accepted.")
+              parent = item["parents"][0]["sha"]
+              if i == 0:
+                  base = parent
+              elif parent != chain[i - 1]:
+                  sys.exit("The approved commits must form a continuous chain.")
+              files = item["files"]
+              if len(files) != 1:
+                  sys.exit("Prepare one file per commit.")
+              change = files[0]
+              for key in ("filename", "previous_filename"):
+                  if change.get(key, "").startswith(".github/"):
+                      sys.exit("Publish changes to GitHub configuration separately.")
+              print("Checked", sha, ascii(change["filename"]))
+
+          if current not in [base] + chain:
+              sys.exit("main changed independently. Review and prepare a new schedule.")
+          remaining = chain[([base] + chain).index(current):]
+          if preview:
+              stop(f"Preview passed for {len(remaining)} pending commit(s). No changes made.")
+          for sha in remaining:
+              if branch("vigil-staging") != chain[-1] or branch("main") != current:
+                  sys.exit("Branch changed during publication. Stopping.")
+              if not start <= now() < end:
+                  sys.exit("Outside the approved publication window.")
+              api("/git/refs/heads/main", {"sha": sha, "force": False})
+              if branch("main") != sha:
+                  sys.exit("Could not verify main after the update.")
+              print("Verified", sha)
+              current = sha
+          stop(f"Published and verified {len(remaining)} commit(s) through `{current}`. Clear VIGIL_SCHEDULE.")

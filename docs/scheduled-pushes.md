@@ -34,7 +34,8 @@ Use an explicit UTC offset or `Z`. The optional `until` is an exclusive deadline
 ## Verify and manage the schedule
 
 - Open [Actions](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/actions/workflows/scheduled-push.yml), select **Run workflow** on **main**, and leave **Validate the schedule without publishing** selected. Check the run summary for a successful preview.
-- GitHub checks at minutes 03, 18, 33 and 48 of each UTC hour. Publication starts on the first eligible run. [GitHub may delay or skip scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Confirm the workflow is enabled after long periods of inactivity.
+- The workflow requests checks at minutes 03, 18, 33 and 48 of each UTC hour. These are target times. Publication starts on the first eligible run that GitHub actually starts. [GitHub may delay or skip scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Confirm the workflow is enabled after long periods of inactivity.
+- To verify automatic publication, open [scheduled runs](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/actions/workflows/scheduled-push.yml?query=event%3Aschedule). Select the run and match the final commit ID in the job summary to `main`. A skipped job or a successful preview does not confirm publication.
 - To check a due batch immediately, run the workflow on **main** with preview unchecked. The time window and commit checks still apply.
 - To cancel, remove `VIGIL_SCHEDULE` and cancel any queued or running jobs in Actions. Commits already published remain on `main`.
 - After success, verify the final commit on [main](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/commits/main/) and remove `VIGIL_SCHEDULE`. The staging branch can stay at the published commit.

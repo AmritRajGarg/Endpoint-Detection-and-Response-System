@@ -1,0 +1,141 @@
+name: Vigil UI rollout
+run-name: Windows console · 28–30 December 2026 (IST)
+on:
+  push:
+    branches: [automation/vigil-ui-dec-2026]
+
+permissions: {}
+env:
+  VIGIL_CHANGES: >-
+    [["vigil_windows/console.html", "dd66f269185e31119f36b20350f7a3ce8560c2a5", "Refresh the Vigil console layout and add the page finder dialog"], ["vigil_windows/ui/console.js", "4953d96673ba1869e9da322feee87f3062b25f74", "Connect keyboard navigation and filtered dashboard links"], ["vigil_windows/ui/console.css", "af2626b86cbbe43fdb33277f5db804ca071a998d", "Refine the console themes, spacing and responsive layouts"], ["vigil_windows/ui/overview.js", "0908a5e45f5083daf940693cc76e5c54b56a8fd4", "Add the risk dial and interactive event timeline"], ["verify_dashboard.py", "45a8f591f916d05f9e76e2bdbeedc168a014e23d", "Test dashboard navigation, risk details and event drill-downs"], ["README.md", "c98479a126f8f3810c86f92bf6687412496e608a", "Show both dashboard themes and explain how to explore event peaks"]]
+  PUBLISHER: |
+    import base64, datetime as dt, json, os, subprocess, time
+
+    base = '3e14f6bfa0c0140fd178ffe295069a8577336add'
+    branch = 'automation/vigil-ui-dec-2026'
+    source = os.environ['GITHUB_SHA']
+    tasks = json.loads(os.environ['VIGIL_CHANGES'])
+    day = int(os.environ['DAY'])
+    zone = dt.timezone(dt.timedelta(hours=5, minutes=30))
+    def now():
+        return dt.datetime.now(zone)
+
+    def require(ok, reason):
+        if not ok:
+            raise SystemExit(reason)
+
+    if day:
+        target = dt.datetime(2026, 12, day, 2, tzinfo=zone)
+        delay = (target - now()).total_seconds()
+        require(delay < 700, 'Wait timer missing or too early.')
+        if delay > 0:
+            time.sleep(delay)
+
+    def guard():
+        if day:
+            require(now().date() == target.date() and now() >= target, 'Outside the approved date or time.')
+
+    guard()
+    secret = base64.b64encode(('x-access-token:' + os.environ.pop('GH_TOKEN')).encode()).decode()
+    print('::add-mask::' + secret, flush=True)
+    os.environ.update(GIT_TERMINAL_PROMPT='0', GIT_CONFIG_COUNT='1',
+        GIT_CONFIG_KEY_0='http.https://github.com/.extraheader',
+        GIT_CONFIG_VALUE_0='AUTHORIZATION: basic ' + secret, TZ='Asia/Kolkata')
+    def git(*args):
+        return subprocess.check_output(['git', *args], text=True).strip()
+
+    git('init', '--bare', '-q', 'rollout.git')
+    os.chdir('rollout.git')
+    git('remote', 'add', 'origin', 'https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System.git')
+    def fetch():
+        git('fetch','-q','--no-tags','origin','refs/heads/main:refs/remotes/origin/main',
+            'refs/heads/'+branch+':refs/remotes/origin/queue')
+        require(git('rev-parse','origin/queue') == source, 'Queue changed or canceled.')
+        return git('rev-parse','origin/main')
+
+    current = fetch()
+    require(git('rev-parse',source+'^') == base, 'Unexpected staging parent.')
+    for path, blob, title in tasks:
+        require(git('rev-parse',source+':'+path) == blob, 'File changed: '+path)
+    require(len(tasks)==6 and len({entry[0] for entry in tasks})==6, 'Wrong batch size.')
+    git('merge-base','--is-ancestor',base,current)
+    done = git('rev-list','--reverse',base+'..'+current).splitlines()
+    require(len(done)<=6, 'Independent changes detected.')
+    parent=base
+    for commit,(path,blob,title) in zip(done,tasks):
+        require(git('show','-s','--format=%P',commit)==parent and
+                git('diff','--name-only',parent,commit)==path and
+                git('rev-parse',commit+':'+path)==blob and
+                git('show','-s','--format=%s',commit)==title,'Unexpected main history. Review before continuing.')
+        parent=commit
+    if not day:
+        print('Validated all six immutable file IDs. No publication during preflight.')
+        raise SystemExit(0)
+
+    first=(day-28)*2
+    require(first<=len(done)<=first+2,'Earlier pair missing or batch no longer current.')
+    os.environ.update(GIT_AUTHOR_NAME=git('show','-s','--format=%an',base),
+        GIT_AUTHOR_EMAIL=git('show','-s','--format=%ae',base),
+        GIT_COMMITTER_NAME='github-actions[bot]',
+        GIT_COMMITTER_EMAIL='41898282+github-actions[bot]@users.noreply.github.com')
+    for path,blob,title in tasks[len(done):first+2]:
+        guard()
+        git('read-tree',current)
+        git('update-index','--add','--cacheinfo','100644,'+blob+','+path)
+        tree=git('write-tree')
+        revision=git('commit-tree',tree,'-p',current,'-m',title)
+        require(git('diff','--name-only',current,revision)==path,'Unexpected diff.')
+        for attempt in range(4):
+            try:
+                remote=fetch()
+                if remote==revision:
+                    break
+                require(remote==current,'Main moved. No push attempted.')
+                guard()
+                git('push','origin',revision+':refs/heads/main')
+                if fetch()==revision:
+                    break
+            except subprocess.CalledProcessError:
+                if attempt==3:
+                    raise
+            time.sleep(10*(attempt+1))
+        else:
+            raise SystemExit('Could not verify main.')
+        current=revision
+        print('Published',path,current,now().isoformat())
+    require(fetch()==current,'Verification mismatch.')
+    require(git('rev-list','--count',base+'..'+current)==str(first+2),'Unexpected commit count.')
+    print('Verified pair for December',day)
+
+jobs:
+  validate:
+    if: github.repository == 'AmritRajGarg/Endpoint-Detection-and-Response-System' && github.event.created
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: Verify the staged files without publishing
+        env:
+          DAY: '0'
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -c "$PUBLISHER"
+
+  publish:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        day: [28, 29, 30]
+    name: December ${{ matrix.day }} at 02:00 IST
+    runs-on: ubuntu-latest
+    environment: vigil-ui-2026-12-${{ matrix.day }}
+    permissions:
+      contents: write
+    timeout-minutes: 20
+    steps:
+      - name: Publish the two approved files in order
+        env:
+          DAY: ${{ matrix.day }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -c "$PUBLISHER"

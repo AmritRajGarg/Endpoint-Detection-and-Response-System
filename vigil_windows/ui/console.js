@@ -28,6 +28,37 @@ $('nav').innerHTML=Object.entries(pages).map(([view,title])=>{
   return (section?`<h3>${section}</h3>`:'')+
     `<button class="navitem" data-go="${view}" data-view="${view}">${icon(view)}${view==='overview'?'Overview':view==='changes'?'File & registry':esc(title)}</button>`
 }).join('')
+// Search only navigation items available to the current account.
+const finder=$('#jumpDialog'), query=$('#findPage'), matches=$('#matches')
+$('#jump').insertAdjacentHTML('afterbegin',icon('search',16))
+function findPages(){
+  const term=query.value.toLowerCase().trim()
+  const visible=Array.from(all('nav [data-view]')).filter(item=>
+    !item.hidden && (item.textContent+' '+pages[item.dataset.view]).toLowerCase().includes(term))
+  matches.innerHTML=visible.map(item=>`<button class="navitem" data-go="${item.dataset.view}">${item.innerHTML}</button>`).join('')
+    || blank('No matching pages','Try another name.')
+}
+$('#jump').onclick=()=>{
+  findPages()
+  finder.showModal()
+  query.focus()
+}
+finder.onclose=()=>{query.value=''}
+query.oninput=findPages
+finder.onkeydown=e=>{
+  const items=[query,...matches.querySelectorAll('button')]
+  if(e.key==='Enter'&&e.target===query){e.preventDefault();items[1]?.click()}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault()
+    items[(items.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()
+  }
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&state.account&&!$('dialog[open]')){
+    e.preventDefault()
+    $('#jump').click()
+  }
+})
 function menu(open){
   $('#scrim').hidden=!open
   $('#sidebar').classList.toggle('open',open)
@@ -37,7 +68,7 @@ $('#scrim').onclick=()=>menu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 document.addEventListener('click',e=>{
   const go=e.target.closest('[data-go]')
-  if(go && state.account)changeView(go.dataset.go)
+  if(go && state.account)changeView(go.dataset.go,go.dataset.target==='defender'?{category:'defender'}:{})
 })
 function theme(light){
   document.documentElement.classList.toggle('light',light)
@@ -352,6 +383,8 @@ function connect(){
   }
 }
 function changeView(view,params={}){
+  finder.close()
+  $('#sensorSlot').append($('#badge'))
   $('#drawer').close()
   $('#inspect').close()
   menu(false)
@@ -373,13 +406,15 @@ function changeView(view,params={}){
     ops.open(view,params)
   }else if(view==='overview'){
     renderOverview=initOverview(state.span,span=>{state.span=span;connect()},
-      row=>details(row,'alerts'),level=>changeView('alerts',{level,start:Date.now()/1000-86400}))
+      row=>details(row,'alerts'),level=>changeView('alerts',{level,start:Date.now()/1000-86400}),
+      (start,end)=>changeView('events',{start,end}))
   }else if(view==='health'){
     $('#health').innerHTML=loading
   }else{
     $('#search').value=$('#protocol').value=$('#statusFilter').value=''
     $('#category').hidden=!eventPage()
     options($('#category'),view==='changes'?['file','registry']:categories,'All categories')
+    if(params.category)$('#category').value=params.category
     $('#level').hidden=!paged()&&view!=='rules'
     options($('#level'),eventPage()?[...levels,'info']:levels,'All severities')
     $('#level').value=params.level||''

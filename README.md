@@ -26,6 +26,12 @@ To stop Vigil, press **Ctrl+C** in the terminal. Before upgrading, stop the app 
 - **Review unusual activity** in **Behavior analytics** after about five minutes of learning. Behavioral flags never trigger automatic actions.
 - **Respond** with approved actions such as file quarantine or outbound IP blocking. New installations start in **Monitor** mode.
 
+## How to read endpoint risk
+
+On **Overview**, click **Endpoint risk** to see what contributed to the score over the past 24 hours. If one rule fires three times, **Alert severity** shows three alerts, but the score counts that rule once. Vigil groups Microsoft Defender detections into one critical signal.
+
+A score of **0/100** only reflects what Vigil observed. Check **Sensor health** for missing permissions or gaps in collection, especially after first launch.
+
 ## Run from source
 
 [Download the v2.0.0 source ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/tags/v2.0.0.zip) and extract it. On Windows, install [Python 3.11 or later](https://www.python.org/downloads/windows/), open PowerShell in the folder containing `run_windows.py` and run the following command.

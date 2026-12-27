@@ -10,9 +10,10 @@
 <body>
 <template id="mark">
   <div class="brand">
-    <svg viewBox="0 0 40 44" aria-hidden="true">
-      <path d="M20 2 37 9v11q0 12-17 22Q3 32 3 20V9Z" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-      <path d="m10 15 10 14 10-17-10 9Z" fill="currentColor"/>
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M0 5h10l11 20-4.6 8Z" fill="currentColor"/>
+      <path d="M15 5h8l-4 7Z" fill="currentColor" opacity=".51"/>
+      <path d="M26 5h10L22 30l-5-9Z" fill="currentColor" opacity=".8"/>
     </svg>Vigil
   </div>
 </template>
@@ -29,6 +30,7 @@
 
 <div id="workspace" hidden>
   <aside id="sidebar">
+    <button id="jump" aria-haspopup="dialog" aria-keyshortcuts="Control+k">Go to… <kbd>Ctrl K</kbd></button>
     <nav aria-label="Primary"></nav>
     <div class="sidebottom">
       <a class="navitem" href="/preview" target="_blank" rel="noopener" id="demo">Open demo</a>
@@ -41,17 +43,20 @@
   </aside>
   <button hidden id="scrim" aria-label="Close menu"></button>
   <div class="stage">
-    <header class="row between">
-      <div class="row"><button class="plain" id="menu" aria-label="Toggle menu"></button>
-        <span class="row" id="machine"></span><span id="connection" class="pill warn" role="status">Connecting</span>
-      </div>
-      <div class="row"><time id="stamp"></time><button class="square" id="theme"></button>
-        <button class="square" id="manage" title="Administration" aria-label="Administration" hidden></button></div>
-    </header>
     <main>
       <div class="heading row between">
-        <h1></h1><button id="badge" class="row" data-go="health"></button>
+        <div class="row pageTitle">
+          <button class="plain" id="menu" aria-label="Toggle menu"></button><h1></h1>
+        </div>
+        <div class="row controls">
+          <span class="row" id="machine"></span>
+          <span id="connection" class="pill warn" role="status">Connecting</span>
+          <time id="stamp" title="Last update"></time>
+          <button class="square" id="theme"></button>
+          <button class="square" id="manage" title="Administration" aria-label="Administration" hidden></button>
+        </div>
       </div>
+      <div id="sensorSlot"><button id="badge" class="row" data-go="health">Checking sensors…</button></div>
       <div id="notice" role="status" hidden></div>
       <section id="overview" hidden></section>
       <section id="health" hidden></section>
@@ -85,6 +90,10 @@
     </main>
   </div>
 </div>
+<dialog id="jumpDialog" aria-label="Go to a page">
+  <div class="row"><input type="search" placeholder="Find a page…" aria-label="Find a page" id="findPage" autocomplete="off"><button data-close>Esc</button></div>
+  <div id="matches"></div>
+</dialog>
 <dialog id="inspect" aria-labelledby="sheetTitle">
   <div class="row between"><h2 id="sheetTitle"></h2><button data-close>Close</button></div>
   <div id="sheet"></div>

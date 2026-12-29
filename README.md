@@ -19,6 +19,16 @@ Vigil 2.0.0 runs on x64 Windows. Both packages include Python and work without D
 
 To stop Vigil, press **Ctrl+C** in the terminal. Before upgrading, stop the app and back up `%LOCALAPPDATA%\Vigil`.
 
+## Dashboard preview
+
+| Dark theme | Light theme |
+| --- | --- |
+| [![Dark security overview](docs/images/vigil-dark.png)](docs/images/vigil-dark.png) | [![Light security overview](docs/images/vigil-light.png)](docs/images/vigil-light.png) |
+
+The screenshots show the updated Windows console on `main`. [Download the latest source](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/heads/main.zip) and follow [Run from source](#run-from-source) to try it. The v2.0.0 installer and portable ZIP still use the original interface.
+
+Press **Ctrl+K** to jump to a page. In **Event activity**, select a bar to inspect that interval or choose **Inspect peak** to see the events behind the busiest interval.
+
 ## What you can do
 
 - **Monitor** processes, network connections, file changes, registry activity and Windows events.
@@ -34,7 +44,7 @@ A score of **0/100** only reflects what Vigil observed. Check **Sensor health** 
 
 ## Run from source
 
-[Download the v2.0.0 source ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/tags/v2.0.0.zip) and extract it. On Windows, install [Python 3.11 or later](https://www.python.org/downloads/windows/), open PowerShell in the folder containing `run_windows.py` and run the following command.
+[Download the latest source ZIP](https://github.com/AmritRajGarg/Endpoint-Detection-and-Response-System/archive/refs/heads/main.zip) and extract it. On Windows, install [Python 3.11 or later](https://www.python.org/downloads/windows/), open PowerShell in the folder containing `run_windows.py` and run the following command.
 
 ```powershell
 py -3 run_windows.py
